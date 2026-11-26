@@ -1,0 +1,7 @@
+module Clibgit2 {
+    header "git2.h"
+    export *
+    link "iconv"
+    link framework "CoreFoundation"
+    link framework "Security"
+}
