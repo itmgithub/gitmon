@@ -273,7 +273,11 @@ final class RepositorySession {
             succeeded = false // the user cancelled (passphrase prompt): no alert
         } catch {
             succeeded = false
-            lastPassphraseWasWrong = askedForPassphrase && (error as? GitError) == .invalidPrivateKey
+            if case .invalidPrivateKey = error as? GitError {
+                lastPassphraseWasWrong = askedForPassphrase
+            } else {
+                lastPassphraseWasWrong = false
+            }
             present(error)
         }
         askedForPassphrase = false

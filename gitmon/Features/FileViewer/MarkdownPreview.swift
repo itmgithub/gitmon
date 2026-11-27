@@ -26,7 +26,9 @@ struct MarkdownPreview: View {
                 }
             }
             .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // Long lines are hard to read on an iPad; center a readable column.
+            .frame(maxWidth: 800, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .textSelection(.enabled)
         }
     }

@@ -61,9 +61,14 @@ struct NetworkTests {
         let options = GitRemoteOptions(
             credentials: .sshKey(username: "", privateKey: SSHKeyInspectorTests.encryptedPEMKey, publicKey: nil, passphrase: "wrong")
         )
-        await #expect(throws: GitError.invalidPrivateKey) {
+        let error = await #expect(throws: GitError.self) {
             try await engine.clone(remoteURL: "git@github.com:octocat/Hello-World.git", to: temporaryDirectory(), options: options)
         }
+        guard case let .invalidPrivateKey(detail) = error else {
+            Issue.record("Expected invalidPrivateKey, got \(String(describing: error))")
+            return
+        }
+        #expect(detail.localizedCaseInsensitiveContains("private key"))
     }
 
     /// A PEM key whose formatting was damaged while copying (trailing spaces,

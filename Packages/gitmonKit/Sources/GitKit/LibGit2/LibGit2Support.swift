@@ -44,7 +44,7 @@ extension GitError {
         // libssh2: "Unable to extract public key from private key file:
         // Wrong passphrase or invalid/unrecognized private key file format".
         if message.localizedCaseInsensitiveContains("private key") {
-            return .invalidPrivateKey
+            return .invalidPrivateKey(detail: message)
         }
         let transportClasses: Set<Int32> = Set([GIT_ERROR_NET, GIT_ERROR_SSL, GIT_ERROR_SSH, GIT_ERROR_HTTP].map { Int32($0.rawValue) })
         if let failure = NetworkFailure.classify(message: message, isTransportError: transportClasses.contains(errorClass)) {

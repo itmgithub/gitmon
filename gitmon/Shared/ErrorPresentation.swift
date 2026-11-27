@@ -32,8 +32,8 @@ struct ErrorPresentation {
                 message = L10n.tr("error.authenticationFailed")
             case .unsupportedAuthentication:
                 message = L10n.tr("error.unsupportedAuthentication")
-            case .invalidPrivateKey:
-                message = L10n.tr("error.invalidPrivateKey")
+            case let .invalidPrivateKey(detail):
+                message = L10n.tr("error.invalidPrivateKey") + "\n\n" + L10n.tr("error.details", detail)
             case let .hostKeyRejected(host, fingerprint):
                 hostKeyMismatch = true
                 message = L10n.tr("error.hostKeyRejected", host, fingerprint)

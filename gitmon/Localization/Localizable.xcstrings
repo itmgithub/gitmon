@@ -1662,6 +1662,23 @@
         }
       }
     },
+    "form.auth.sshPasswordFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SSH server must allow password login. Hosts such as GitHub and GitLab only accept SSH keys."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De SSH-server moet inloggen met een wachtwoord toestaan. Hosts zoals GitHub en GitLab accepteren alleen SSH-sleutels."
+          }
+        }
+      }
+    },
     "form.auth.sshKey" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2053,53 +2070,19 @@
         }
       }
     },
-    "form.transport.https" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTTPS repository"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTTPS-repository"
-          }
-        }
-      }
-    },
-    "form.transport.ssh" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH repository"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH-repository"
-          }
-        }
-      }
-    },
     "form.url.hint" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For example https://github.com/org/repo.git or git@github.com:org/repo.git"
+            "value" : "For example:\nHTTPS: https://git.example.com/org/repo.git\nSSH: ssh://git@git.example.com/org/repo.git"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bijvoorbeeld https://github.com/org/repo.git of git@github.com:org/repo.git"
+            "value" : "Bijvoorbeeld:\nHTTPS: https://git.example.com/org/repo.git\nSSH: ssh://git@git.example.com/org/repo.git"
           }
         }
       }
@@ -3157,6 +3140,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog niet gecloned"
+          }
+        }
+      }
+    },
+    "repositories.select.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a repository in the list to see its files."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een repository in de lijst om de bestanden te zien."
+          }
+        }
+      }
+    },
+    "repositories.select.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Repository Selected"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen repository gekozen"
           }
         }
       }

@@ -28,7 +28,9 @@ final class RepositoryFormModel {
         didSet { remoteURLDidChange() }
     }
     var authentication: RepositoryConfiguration.AuthenticationMethod = .none
-    var username = ""
+    var username = "" {
+        didSet { usernameWasEdited = usernameWasEdited || username != suggestedUsername }
+    }
     var password = ""
     var privateKey = ""
     var passphrase = ""
@@ -44,6 +46,8 @@ final class RepositoryFormModel {
     @ObservationIgnored private let original: RepositoryConfiguration?
     @ObservationIgnored private var nameWasEdited = false
     @ObservationIgnored private var suggestedName = ""
+    @ObservationIgnored private var usernameWasEdited = false
+    @ObservationIgnored private var suggestedUsername = ""
 
     init(configuration: RepositoryConfiguration?, credentials: CredentialStoring) {
         original = configuration
@@ -60,6 +64,7 @@ final class RepositoryFormModel {
         passphrase = (try? credentials.secret(.passphrase, for: configuration.id)) ?? ""
         savesPassphrase = configuration.savesPassphrase
         nameWasEdited = true
+        usernameWasEdited = true
     }
 
     // MARK: Derived values
@@ -161,6 +166,11 @@ final class RepositoryFormModel {
         suggestedName = parsedURL.repositoryName
         if !nameWasEdited {
             name = suggestedName
+        }
+        // Likewise the user embedded in the URL (`git` in `ssh://git@host/…`).
+        suggestedUsername = parsedURL.user ?? ""
+        if !usernameWasEdited {
+            username = suggestedUsername
         }
         if !availableMethods.contains(authentication), let first = availableMethods.first {
             authentication = first

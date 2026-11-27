@@ -33,6 +33,10 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
             }
+            // Full-screen on iPad: a form across the whole width is hard to read.
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+            .background(Color(.systemGroupedBackground))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {

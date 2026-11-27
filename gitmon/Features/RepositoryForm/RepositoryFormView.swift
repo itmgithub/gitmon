@@ -157,13 +157,8 @@ struct RepositoryFormView<Header: View>: View {
         }
     }
 
-    @ViewBuilder
     private func transportFooter(_ model: RepositoryFormModel) -> some View {
-        switch model.transport {
-        case .https: Label(L10n.tr("form.transport.https"), systemImage: "globe")
-        case .ssh: Label(L10n.tr("form.transport.ssh"), systemImage: "lock.shield")
-        case nil: Text(L10n.tr("form.url.hint"))
-        }
+        Text(L10n.tr("form.url.hint"))
     }
 
     private func authenticationSection(_ model: RepositoryFormModel) -> some View {
@@ -188,8 +183,9 @@ struct RepositoryFormView<Header: View>: View {
                 privateKeyRows(model)
                 Toggle(L10n.tr("form.auth.savePassphrase"), isOn: $model.savesPassphrase)
                 if model.savesPassphrase {
+                    // No `.textContentType(.password)`: a key passphrase is not a
+                    // website password, and AutoFill would silently fill in one.
                     SecureField(L10n.tr("form.auth.passphrase"), text: $model.passphrase)
-                        .textContentType(.password)
                 }
             }
         } header: {
@@ -197,6 +193,8 @@ struct RepositoryFormView<Header: View>: View {
         } footer: {
             if model.authentication == .sshKey {
                 Text(L10n.tr("form.auth.sshFooter") + "\n\n" + L10n.tr(model.savesPassphrase ? "form.auth.passphraseSaved" : "form.auth.passphraseAsked"))
+            } else if model.transport == .ssh {
+                Text(L10n.tr("form.auth.sshPasswordFooter"))
             } else {
                 Text(L10n.tr("form.auth.footer"))
             }

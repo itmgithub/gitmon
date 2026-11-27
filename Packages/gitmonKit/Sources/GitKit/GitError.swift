@@ -20,8 +20,9 @@ public enum GitError: Error, Sendable, Equatable {
     /// configured credentials (for example only keys while a password is set).
     case unsupportedAuthentication
     /// The SSH private key could not be read: wrong passphrase, or a key
-    /// format the SSH library does not support.
-    case invalidPrivateKey
+    /// format the SSH library does not support. `detail` is the original
+    /// (English) libssh2 message, useful for support.
+    case invalidPrivateKey(detail: String)
     /// The SSH host key was not accepted by the ``GitHostKeyValidator``.
     case hostKeyRejected(host: String, fingerprint: String)
     /// There are no staged changes.
@@ -89,7 +90,7 @@ extension GitError: CustomStringConvertible {
         case .authenticationRequired: "Authentication required"
         case .authenticationFailed: "Authentication failed"
         case .unsupportedAuthentication: "Authentication method not supported by the remote"
-        case .invalidPrivateKey: "Private key unreadable or wrong passphrase"
+        case let .invalidPrivateKey(detail): "Private key unreadable or wrong passphrase: \(detail)"
         case let .hostKeyRejected(host, fingerprint): "Host key of \(host) rejected (\(fingerprint))"
         case .nothingToCommit: "Nothing to commit"
         case .detachedHead: "HEAD is detached"

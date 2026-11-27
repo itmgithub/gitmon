@@ -20,7 +20,7 @@ public enum RemoteTransport: String, Sendable, Codable, CaseIterable {
 public struct RemoteURL: Sendable, Equatable {
     public var transport: RemoteTransport
     public var host: String
-    /// User embedded in the URL (`git` in `git@github.com:org/repo.git`).
+    /// User embedded in the URL (`git` in `ssh://git@git.example.com/org/repo.git`).
     public var user: String?
     public var path: String
 

@@ -11,9 +11,12 @@ import ContentKit
 /// Rows are produced lazily, so even large files open instantly.
 struct HexView: View {
     let data: Data
-    var bytesPerRow = HexFormatter.defaultBytesPerRow
+    /// Fixed row length; nil chooses one that fits the width.
+    var bytesPerRow: Int?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        let bytesPerRow = bytesPerRow ?? (sizeClass == .regular ? 16 : HexFormatter.defaultBytesPerRow)
         let rowCount = HexFormatter.rowCount(forByteCount: data.count, bytesPerRow: bytesPerRow)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {

@@ -6,11 +6,16 @@
 import SwiftUI
 import GitKit
 
-/// The list of configured repositories; the root of the navigation stack.
+/// The list of configured repositories.
+///
+/// A split view: the repositories in the sidebar, the selected repository
+/// with its own navigation stack in the detail column. On iPhone (compact
+/// width) the split view collapses into a single navigation stack.
 struct RepositoryListView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(RepositoryStore.self) private var store
     @State private var router = Router()
+    @State private var selection: UUID?
     @State private var showsNewRepository = false
     @State private var showsSettings = false
     @State private var editedRepository: RepositoryConfiguration?
@@ -18,14 +23,27 @@ struct RepositoryListView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack(path: $router.path) {
-            List {
+        NavigationSplitView {
+            List(selection: $selection) {
                 ForEach(store.repositories) { repository in
-                    NavigationLink(value: Route.repository(repository.id)) {
+                    NavigationLink(value: repository.id) {
                         RepositoryRow(
                             repository: repository,
                             isCloned: dependencies.workspace.hasWorkingCopy(for: repository.id)
                         )
+                    }
+                    // iPad with pointer or long press: the same actions as the swipe.
+                    .contextMenu {
+                        Button {
+                            editedRepository = repository
+                        } label: {
+                            Label(L10n.tr("common.edit"), systemImage: "pencil")
+                        }
+                        Button(role: .destructive) {
+                            repositoryToDelete = repository
+                        } label: {
+                            Label(L10n.tr("common.delete"), systemImage: "trash")
+                        }
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) {
@@ -59,14 +77,37 @@ struct RepositoryListView: View {
                     }
                 }
             }
-            .navigationDestination(for: Route.self) { route in
-                destination(for: route)
+        } detail: {
+            NavigationStack(path: $router.path) {
+                Group {
+                    if let selection, let configuration = store.repository(with: selection) {
+                        RepositoryView(session: dependencies.session(for: configuration))
+                    } else {
+                        ContentUnavailableView(
+                            L10n.tr("repositories.select.title"),
+                            systemImage: "sidebar.left",
+                            description: Text(L10n.tr("repositories.select.message"))
+                        )
+                    }
+                }
+                .navigationDestination(for: Route.self) { route in
+                    destination(for: route)
+                }
             }
+            // A fresh stack per repository, so no screens of the previous one linger.
+            .id(selection)
         }
         .environment(router)
+        // Another repository: start at its root.
+        .onChange(of: selection) {
+            router.path = []
+        }
         // Leave the screens of a repository that was just deleted.
         .onChange(of: store.repositories.map(\.id)) { _, ids in
             let existing = Set(ids)
+            if let selection, !existing.contains(selection) {
+                self.selection = nil
+            }
             if router.path.contains(where: { !existing.contains($0.repositoryID) }) {
                 router.path = []
             }
