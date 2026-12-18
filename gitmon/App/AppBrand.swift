@@ -11,13 +11,13 @@ enum AppBrand {
     static let name = "GITmon"
 
     /// The descriptive name of the app. Always in English, in every language.
-    static let tagline = "GIT - In the Middle of Nowhere"
+    static let tagline = "GIT - In the middle of nowhere"
 
     /// Developer shown on the About section of the settings.
     static let developerName = "Mark Feenstra"
 
     /// Contact address shown on the About section of the settings.
-    static let developerEmail = "gitmon@nomiti.nl"
+    static let developerEmail = "gitmon@notmi.nl"
 
     /// SPDX name of the app's own license (`LICENSE.txt` in the repository root).
     static let license = "BSD-3-Clause"
