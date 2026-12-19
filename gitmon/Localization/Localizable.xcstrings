@@ -1662,23 +1662,6 @@
         }
       }
     },
-    "form.auth.sshPasswordFooter" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The SSH server must allow password login. Hosts such as GitHub and GitLab only accept SSH keys."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De SSH-server moet inloggen met een wachtwoord toestaan. Hosts zoals GitHub en GitLab accepteren alleen SSH-sleutels."
-          }
-        }
-      }
-    },
     "form.auth.sshKey" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1692,6 +1675,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH-sleutel"
+          }
+        }
+      }
+    },
+    "form.auth.sshPasswordFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SSH server must allow password login. Hosts such as GitHub and GitLab only accept SSH keys."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De SSH-server moet inloggen met een wachtwoord toestaan. Hosts zoals GitHub en GitLab accepteren alleen SSH-sleutels."
           }
         }
       }
@@ -1777,6 +1777,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naam"
+          }
+        }
+      }
+    },
+    "form.copy.unchanged.discard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard Copy"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie weggooien"
+          }
+        }
+      }
+    },
+    "form.copy.unchanged.keepEditing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Editing"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verder wijzigen"
+          }
+        }
+      }
+    },
+    "form.copy.unchanged.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This copy is the same as the repository it was copied from, so it is not saved. Change for example the URL to add another repository."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze kopie is gelijk aan de repository waarvan hij gekopieerd is en wordt daarom niet opgeslagen. Wijzig bijvoorbeeld de URL om een andere repository toe te voegen."
+          }
+        }
+      }
+    },
+    "form.copy.unchanged.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing changed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niets gewijzigd"
           }
         }
       }
@@ -2036,6 +2104,23 @@
         }
       }
     },
+    "form.title.copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy repository"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository kopiëren"
+          }
+        }
+      }
+    },
     "form.title.edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2205,9 +2290,6 @@
           }
         }
       }
-    },
-    "HEAD" : {
-
     },
     "header.aheadBehind" : {
       "extractionState" : "manual",
@@ -3076,6 +3158,23 @@
         }
       }
     },
+    "repositories.copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiëren"
+          }
+        }
+      }
+    },
     "repositories.delete.action" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3242,6 +3341,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meer"
+          }
+        }
+      }
+    },
+    "repository.refresh" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vernieuwen"
           }
         }
       }

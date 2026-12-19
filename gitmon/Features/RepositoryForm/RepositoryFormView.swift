@@ -8,15 +8,15 @@ import UIKit
 import UniformTypeIdentifiers
 import GitKit
 
-/// Form to add or edit a repository configuration.
+/// Form to add, edit or copy a repository configuration.
 ///
 /// Used in the onboarding (with a welcome header) and as sheet from the
-/// repository list.
+/// repository list and the repository screen.
 struct RepositoryFormView<Header: View>: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.dismiss) private var dismiss
 
-    private let configuration: RepositoryConfiguration?
+    private let purpose: RepositoryFormModel.Purpose
     private let header: Header
     /// The onboarding shows the form full-screen without a cancel button.
     private let isOnboarding: Bool
@@ -25,9 +25,10 @@ struct RepositoryFormView<Header: View>: View {
     @State private var showsKeyImporter = false
     @State private var confirmsDelete = false
     @State private var errorMessage: String?
+    @State private var warnsUnchangedCopy = false
 
     init(configuration: RepositoryConfiguration?, @ViewBuilder header: () -> Header) {
-        self.configuration = configuration
+        self.purpose = configuration.map { .edit($0) } ?? .add
         self.header = header()
         self.isOnboarding = true
     }
@@ -40,11 +41,11 @@ struct RepositoryFormView<Header: View>: View {
                 ProgressView()
             }
         }
-        .navigationTitle(L10n.tr(configuration == nil ? "form.title.new" : "form.title.edit"))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if model == nil {
-                model = RepositoryFormModel(configuration: configuration, credentials: dependencies.credentialStore)
+                model = RepositoryFormModel(purpose: purpose, credentials: dependencies.credentialStore)
             }
         }
         .alert(
@@ -55,6 +56,25 @@ struct RepositoryFormView<Header: View>: View {
         } message: {
             Text(errorMessage ?? "")
         }
+        .alert(L10n.tr("form.copy.unchanged.title"), isPresented: $warnsUnchangedCopy) {
+            Button(L10n.tr("form.copy.unchanged.keepEditing"), role: .cancel) {}
+            Button(L10n.tr("form.copy.unchanged.discard"), role: .destructive) { dismiss() }
+        } message: {
+            Text(L10n.tr("form.copy.unchanged.message"))
+        }
+    }
+
+    private var title: String {
+        switch purpose {
+        case .add: L10n.tr("form.title.new")
+        case .edit: L10n.tr("form.title.edit")
+        case .copy: L10n.tr("form.title.copy")
+        }
+    }
+
+    private var isAdding: Bool {
+        if case .add = purpose { return true }
+        return false
     }
 
     // MARK: - Form
@@ -102,7 +122,7 @@ struct RepositoryFormView<Header: View>: View {
                 Button {
                     save(model)
                 } label: {
-                    Text(L10n.tr(isOnboarding && configuration == nil ? "form.saveAndContinue" : "common.save"))
+                    Text(L10n.tr(isOnboarding && isAdding ? "form.saveAndContinue" : "common.save"))
                         .frame(maxWidth: .infinity)
                 }
                 .disabled(!model.canSave)
@@ -112,7 +132,7 @@ struct RepositoryFormView<Header: View>: View {
                 }
             }
 
-            if let configuration, !isOnboarding {
+            if case let .edit(configuration) = purpose, !isOnboarding {
                 Section {
                     Button(role: .destructive) {
                         confirmsDelete = true
@@ -140,6 +160,7 @@ struct RepositoryFormView<Header: View>: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(L10n.tr("common.save")) { save(model) }
+                    .keyboardShortcut("s")
                     .disabled(!model.canSave)
             }
         }
@@ -149,10 +170,10 @@ struct RepositoryFormView<Header: View>: View {
                 do {
                     try model.importPrivateKey(from: url)
                 } catch {
-                    errorMessage = Self.message(for: error)
+                    errorMessage = ErrorPresentation(error).message
                 }
             case let .failure(error):
-                errorMessage = error.localizedDescription
+                errorMessage = ErrorPresentation(error).message
             }
         }
     }
@@ -240,7 +261,7 @@ struct RepositoryFormView<Header: View>: View {
             do {
                 try model.usePrivateKey(UIPasteboard.general.string)
             } catch {
-                errorMessage = Self.message(for: error)
+                errorMessage = ErrorPresentation(error).message
             }
         } label: {
             Label(L10n.tr("form.key.paste"), systemImage: "doc.on.clipboard")
@@ -256,6 +277,10 @@ struct RepositoryFormView<Header: View>: View {
     }
 
     private func save(_ model: RepositoryFormModel) {
+        if model.isUnchangedCopy {
+            warnsUnchangedCopy = true
+            return
+        }
         do {
             try model.save(to: dependencies.repositoryStore, credentials: dependencies.credentialStore)
             if !isOnboarding { dismiss() }
@@ -270,15 +295,6 @@ struct RepositoryFormView<Header: View>: View {
             dismiss()
         } catch {
             errorMessage = ErrorPresentation(error).message
-        }
-    }
-
-    private static func message(for error: Error) -> String {
-        switch error as? RepositoryFormModel.FormError {
-        case .emptyClipboard: L10n.tr("form.key.emptyClipboard")
-        case .publicKeyInsteadOfPrivateKey: L10n.tr("form.key.publicKey")
-        case .unreadableKeyFile: L10n.tr("form.key.unreadable")
-        case .invalidPrivateKey, nil: L10n.tr("form.key.invalid")
         }
     }
 
@@ -303,8 +319,30 @@ struct RepositoryFormView<Header: View>: View {
 extension RepositoryFormView where Header == EmptyView {
     /// Form without header, presented as sheet (has a cancel button).
     init(configuration: RepositoryConfiguration?) {
-        self.configuration = configuration
+        self.purpose = configuration.map { .edit($0) } ?? .add
         self.header = EmptyView()
         self.isOnboarding = false
     }
+
+    /// Form for a new repository that starts as a copy of `source`.
+    init(copying source: RepositoryConfiguration) {
+        self.purpose = .copy(of: source)
+        self.header = EmptyView()
+        self.isOnboarding = false
+    }
+}
+
+#Preview("New") {
+    NavigationStack { RepositoryFormView(configuration: nil) }
+        .previewEnvironment(AppDependencies.preview())
+}
+
+#Preview("Edit") {
+    NavigationStack { RepositoryFormView(configuration: PreviewData.repository) }
+        .previewEnvironment(PreviewData.dependencies())
+}
+
+#Preview("Copy") {
+    NavigationStack { RepositoryFormView(copying: PreviewData.repository) }
+        .previewEnvironment(PreviewData.dependencies())
 }

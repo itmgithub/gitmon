@@ -52,3 +52,8 @@ struct OnboardingView: View {
         }
     }
 }
+
+#Preview {
+    OnboardingView()
+        .previewEnvironment(AppDependencies.preview())
+}

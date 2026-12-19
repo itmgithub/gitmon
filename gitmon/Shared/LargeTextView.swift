@@ -88,3 +88,7 @@ struct LargeTextView: UIViewRepresentable {
         }
     }
 }
+
+#Preview {
+    LargeTextView(initialText: (1...200).map { "Line \($0)" }.joined(separator: "\n"))
+}

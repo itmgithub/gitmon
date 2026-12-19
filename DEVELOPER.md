@@ -2,8 +2,8 @@
 
 This guide is for developers who are new to the GITmon codebase. It explains
 how the app is put together, how the main flows work technically, and the
-conventions to follow when you change something. For what the app does and
-how to build it the first time, see [README.md](README.md).
+conventions to follow when you change something. For what the app does for
+its users, see [README.md](README.md).
 
 ## Contents
 
@@ -36,6 +36,16 @@ open gitmon.xcodeproj              # run the "gitmon" scheme on an iPhone or arm
 Requirements: Xcode 27 or newer, iOS 18 SDK, Apple Silicon Mac. The
 libgit2 framework contains only `arm64` slices (device and simulator).
 Building for an x86_64 simulator does not link.
+
+The script downloads and builds OpenSSL (libcrypto), libssh2 and libgit2
+(see [Dependencies](#3-dependencies)) and merges them into one static
+`Clibgit2.xcframework`, which is not committed.
+
+Version and build number: `MARKETING_VERSION` is the version (`1.1`) and
+`CURRENT_PROJECT_VERSION` is the build number, `YYYYMMDD##` (build date
+plus a two digit increment, for example `2026121301`). Raise the build
+number by hand for every build you upload. `AppVersion.displayString`
+shows both in Settings as `v1.1 (2026121901)`.
 
 Read the code in this order:
 
@@ -154,15 +164,15 @@ gitmon/                           The app (SwiftUI, MVVM)
 │   ├── Log/                      History and commit details
 │   └── Settings/                 Language, about (version, developer, third party licenses)
 ├── Localization/                 LocalizationManager, L10n, formatting, Localizable.xcstrings
-├── Shared/                       ErrorPresentation, LargeTextView
+├── Shared/                       ErrorPresentation, LargeTextView, PreviewSupport (preview engine and sample data)
 ├── Resources/Licenses/           License texts of the third party libraries (bundled)
 └── Assets.xcassets
 Packages/gitmonKit/               Local Swift package (GitKit, ContentKit + tests)
 Scripts/build-libgit2.sh          Builds Clibgit2.xcframework
-Extra/                            Source artwork: gitmon.svg (master) and gitmon.png (1024×1024)
+Assets/                           Artwork and App Store material (not in git): gitmon.svg (master), gitmon.png (1024×1024)
 ```
 
-The app icon and the logo on the welcome screen come from `Extra/`. When
+The app icon and the logo on the welcome screen come from `Assets/`. When
 the artwork changes, copy `gitmon.svg` to
 `gitmon/Assets.xcassets/gitmon.imageset/` (welcome screen, vector) and
 export `gitmon.png` to the three `AppIcon.appiconset` images.
@@ -177,7 +187,10 @@ The code has three layers. Dependencies only point downward:
 │   read observable state, call view model methods, show alerts       │
 ├─────────────────────────────────────────────────────────────────────┤
 │ View models / stores     RepositorySession, RepositoryFormModel,    │
-│ (@Observable)            RepositoryStore, LocalizationManager       │
+│ (@Observable)            LogModel, CommitDetailModel,               │
+│                          FileViewerModel, FileEditorModel,          │
+│                          FileBrowserModel, RepositoryStore,         │
+│                          LocalizationManager                        │
 │   own state, orchestrate services, turn errors into text            │
 ├─────────────────────────────────────────────────────────────────────┤
 │ Services                 CredentialStoring (Keychain), Workspace,   │
@@ -337,6 +350,8 @@ The old copy is replaced only after the clone has succeeded.
   accepted. After the operation, `storeFirstSeenHostKey()` saves it in the
   configuration. A different key later is rejected with
   `.hostKeyRejected`. The alert then offers `resetTrustedHostKey()`.
+  If the configuration cannot be saved, that error is shown, unless the
+  operation itself already failed.
 
 In GitKit, `RemoteCallbackContext.acquireCredential` answers libgit2's
 credential requests. It gives the username first when SSH asks for it, and
@@ -397,7 +412,7 @@ never touched.
 | Repository configurations | `Application Support/gitmon/repositories.json` | Pretty-printed JSON, ISO 8601 dates, written atomically with `.completeFileProtection`. **No secrets.** |
 | Passwords, private keys, passphrases | Keychain, generic password items | Service = bundle id, account = `<uuid>.<kind>`, `WhenUnlockedThisDeviceOnly` (no iCloud sync) |
 | Working copies | `Application Support/gitmon/WorkingCopies/<uuid>/` | Named by id, so renaming a repository never moves files |
-| UI preferences | `UserDefaults` | `selectedLanguage`, `markdownPrefersPreview`, `mediaPrefersPreview`, and per repository `repositoryInfoExpanded.<uuid>` (removed when the repository is deleted) |
+| UI preferences | `UserDefaults` | `selectedLanguage`, `markdownPrefersPreview` and `mediaPrefersPreview` (kept by `FileViewerModel`), and per repository `repositoryInfoExpanded.<uuid>` (removed when the repository is deleted) |
 
 **Backward compatibility:** `RepositoryConfiguration` has a hand-written
 `init(from:)` that uses `decodeIfPresent` with defaults for every field
@@ -426,32 +441,41 @@ users lose their configuration list.
 
 - **Lower layers throw typed, text-free errors.** Examples: `GitError`
   (with `NetworkFailure`), `HexFormatter.ParseError`,
-  `WorkingCopyFiles.FileOperationError`, `KeychainError`, `SessionError`
-  and `RepositoryDeletionError`.
+  `WorkingCopyFiles.FileOperationError`, `KeychainError`, `SessionError`,
+  `RepositoryFormModel.FormError` and `RepositoryDeletionError`.
 - **libgit2 errors are classified once**, in `GitError.lastError(code:)`.
   Auth, conflict, private-key and network failures become specific cases.
   Everything else becomes `.libgit2(code:message:)`.
 - **`ErrorPresentation` maps every error to a localized title and
   message.** When you add an error case, add its mapping and strings
-  there.
+  there. Never show `error.localizedDescription` directly; unknown errors
+  fall back to it inside `ErrorPresentation`.
 - View models expose errors as state (`session.alert`,
   `errorMessage`). They are never thrown into views.
+- Do not swallow errors with `try?` when the user would miss the result
+  (for example a failed save). `try?` is fine for best-effort cleanup,
+  such as removing a half-finished clone before rethrowing the original
+  error.
 - `CancellationError` means the user cancelled and is never shown.
 
 ## 11. Design patterns
 
 | Pattern | Where | Why |
 |---|---|---|
-| Composition root and dependency injection via the environment | `AppDependencies`, `.environment(...)` | Views never create services. Previews swap in in-memory implementations (`AppDependencies.preview()`). |
+| Composition root and dependency injection via the environment | `AppDependencies`, `.environment(...)` | Views never create services. Previews swap in in-memory persistence and credentials and the sample-data `PreviewGitEngine` (`AppDependencies.preview()`). |
+| Singleton (one exception to injection) | `LocalizationManager.shared` | `L10n.tr` is called from everywhere, including places without access to the environment. `AppDependencies` hands the same instance to the environment, so views observe language changes. |
 | Dependency inversion (protocols at boundaries) | `GitEngine`, `CredentialStoring`, `RepositoryPersisting` | The UI does not depend on libgit2 or the Keychain, so implementations can be replaced and fakes used in tests. |
-| MVVM with `@Observable` | `RepositorySession`, `RepositoryFormModel` | Views stay declarative. Logic and state live in testable classes. |
+| MVVM with `@Observable` | `RepositorySession` (shared), `RepositoryFormModel`, `LogModel`, `CommitDetailModel`, `FileViewerModel`, `FileEditorModel`, `FileBrowserModel` (one per screen) | Views stay declarative. Loading, saving and error text live in testable classes; views keep only presentation state (sheets, prompts). |
 | Shared session per entity (identity map) | `AppDependencies.session(for:)` | One source of truth per repository across screens. A running clone survives navigation. |
 | Value-based navigation | `Route` + `Router` | Type-safe, programmatic navigation (pop to root after delete). |
 | Repository/store | `RepositoryStore` | One observable list with one persistence strategy. |
 | Adapter / anti-corruption layer | `LibGit2Engine`, `RemoteCallbacks`, `LibGit2Support` | C pointers and codes never leave GitKit. Callers only see Swift value types (`GitModels.swift`). |
-| Template method for operations | `RepositorySession.run` | Every operation gets the same busy flag, error presentation, host-key storage and refresh. |
+| Execute around (wrapper for operations) | `RepositorySession.run` | Every operation is passed in as a closure and gets the same busy flag, error presentation, host-key storage and refresh. |
 | Continuation bridge | `passphrase(for:)`, `perform` | Turns UI prompts and queue work into plain `await`. |
 | Facade | `L10n`, `ErrorPresentation` | One call site for translation and for error text. |
+| Trust on first use (TOFU) | `HostKeyRecorder`, `storeFirstSeenHostKey()` | SSH host keys are trusted the first time and checked on every later connection (see 6.6). |
+| Adapter for UIKit | `LargeTextView`, `ZoomingScrollView`, `PDFKitView` (`UIViewRepresentable` + `Coordinator`) | UIKit and PDFKit views where SwiftUI is too slow or lacks the feature (large text, zooming, PDF). |
+| Thread-safe relay | `HostKeyRecorder`, `ProgressRelay` | `NSLock`-protected state that libgit2 callbacks write from the engine queue; `ProgressRelay` throttles updates to whole percents and hops to the main actor. |
 | Stateless helpers as `enum` namespaces | `HexFormatter`, `FileContentClassifier`, `SSHKeyInspector`, `AppVersion`, `AppBrand` | Pure functions, no instances. |
 
 ## 12. Coding style
@@ -491,7 +515,9 @@ code:
   `defer` on the next line.
 - **SwiftUI:** small private subviews (`RepositoryRow`) instead of large
   bodies, `.task(id:)` for loading, `ContentUnavailableView` for empty and
-  error states, and `#Preview` blocks with `AppDependencies.preview()`.
+  error states, and a `#Preview` in every view file. Use
+  `PreviewData.session()` for repository screens and
+  `.previewEnvironment(_:)` for views that read the environment.
 - **Indentation:** 4 spaces. Lines are generally ≤ 120 columns.
 - **Language:** code, comments, commit messages and docs are in English.
   UI text is in the string catalog.
@@ -544,6 +570,10 @@ implementations (`InMemoryCredentialStore`,
    repository id), extend `Route.repositoryID`, and resolve it in
    `RepositoryListView.destination(for:)`.
 3. Take the `RepositorySession` as a `let` parameter. Do not create one.
+4. Put loading, saving and error handling in a `<Name>Model`
+   (`@Observable`, next to the view) that the view keeps in `@State`.
+   See `LogModel` for a small example.
+5. Add a `#Preview` (see Coding style).
 
 ### Add a configuration field
 
@@ -569,10 +599,14 @@ Add the key with `en` and `nl` values to `Localizable.xcstrings` and use
 - **x86_64 simulator.** `Clibgit2.xcframework` is arm64 only. Run on an
   Apple Silicon simulator. When building from the command line, pass
   `ARCHS=arm64`.
-- **Stamp Git Commit build phase.** It writes the short commit hash into
-  the built `Info.plist`. User script sandboxing is disabled for the
-  target so it can read `.git`. Without git (for example from a source
-  zip) it falls back to `00000`.
+- **Email address in documents.** Never write the contact address in
+  plain text in Markdown files (spam harvesting). Write it as
+  `gitmon -a-t- notmi -d-o-t- nl`. The app itself uses
+  `AppBrand.developerEmail` for the mail link in Settings → About.
+- **Build number.** `CURRENT_PROJECT_VERSION` is `YYYYMMDD##` (build date
+  plus a two digit increment) and is set by hand. App Store Connect
+  rejects an upload whose build number is not higher than the previous
+  one for the same version.
 - **The app's own license.** `LICENSE.txt` in the repository root is the
   only copy of the app's license. The project adds it to the app target as
   a resource (`"target-membership": [ "gitmon/resources" ]`), and the app

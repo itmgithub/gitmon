@@ -52,15 +52,21 @@ final class AppDependencies {
         )
     }
 
-    /// In-memory configuration for SwiftUI previews.
+    /// In-memory configuration for SwiftUI previews. Git calls return the
+    /// sample data of ``PreviewGitEngine``.
     static func preview(_ repositories: [RepositoryConfiguration] = []) -> AppDependencies {
         AppDependencies(
             repositoryStore: RepositoryStore(persistence: InMemoryRepositoryPersistence(repositories)),
             credentialStore: InMemoryCredentialStore(),
             workspace: Workspace(rootDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("Preview")),
-            gitEngine: LibGit2Engine(),
+            gitEngine: PreviewGitEngine(),
             localization: .shared
         )
+    }
+
+    /// `true` when the repository has been cloned.
+    func hasWorkingCopy(for id: UUID) -> Bool {
+        workspace.hasWorkingCopy(for: id)
     }
 
     /// Returns the (cached) session of a repository.
@@ -90,6 +96,7 @@ final class AppDependencies {
     }
 }
 
+/// Why a repository could not be deleted.
 enum RepositoryDeletionError: Error {
     case operationInProgress
 }

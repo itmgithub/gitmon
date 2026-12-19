@@ -14,6 +14,7 @@ struct RepositoryView: View {
     let session: RepositorySession
     @State private var showsCommit = false
     @State private var showsEdit = false
+    @State private var showsCopy = false
     @State private var confirmsForceClone = false
 
     var body: some View {
@@ -41,6 +42,19 @@ struct RepositoryView: View {
                     } label: {
                         Label(L10n.tr("form.title.edit"), systemImage: "slider.horizontal.3")
                     }
+                    Button {
+                        showsCopy = true
+                    } label: {
+                        Label(L10n.tr("repositories.copy"), systemImage: "plus.square.on.square")
+                    }
+                    Button {
+                        Task { await session.refresh() }
+                    } label: {
+                        Label(L10n.tr("repository.refresh"), systemImage: "arrow.clockwise")
+                    }
+                    // Pull to refresh needs a touch screen; on a Mac or with
+                    // a keyboard, ⌘R does the same.
+                    .keyboardShortcut("r")
                     if session.hasWorkingCopy {
                         Button(role: .destructive) {
                             confirmsForceClone = true
@@ -61,6 +75,9 @@ struct RepositoryView: View {
         }
         .sheet(isPresented: $showsEdit, onDismiss: { Task { await session.refresh() } }) {
             NavigationStack { RepositoryFormView(configuration: session.configuration) }
+        }
+        .sheet(isPresented: $showsCopy) {
+            NavigationStack { RepositoryFormView(copying: session.configuration) }
         }
         .confirmationDialog(L10n.tr("forceClone.title"), isPresented: $confirmsForceClone, titleVisibility: .visible) {
             Button(L10n.tr("forceClone.confirm"), role: .destructive) {
@@ -261,4 +278,12 @@ private struct NoticeBanner: View {
             .padding(.bottom, 64)
             .transition(.move(edge: .bottom).combined(with: .opacity))
     }
+}
+
+#Preview {
+    let dependencies = PreviewData.dependencies()
+    NavigationStack {
+        RepositoryView(session: PreviewData.session(in: dependencies))
+    }
+    .previewEnvironment(dependencies)
 }

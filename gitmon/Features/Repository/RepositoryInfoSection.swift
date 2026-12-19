@@ -51,3 +51,9 @@ struct RepositoryInfoSection: View {
         }
     }
 }
+
+#Preview {
+    List {
+        RepositoryInfoSection(session: PreviewData.session())
+    }
+}

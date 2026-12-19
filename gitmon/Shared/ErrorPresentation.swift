@@ -73,6 +73,14 @@ struct ErrorPresentation {
             }
         case is KeychainError:
             message = L10n.tr("error.keychain")
+        case let error as RepositoryFormModel.FormError:
+            switch error {
+            case .emptyClipboard: message = L10n.tr("form.key.emptyClipboard")
+            case .publicKeyInsteadOfPrivateKey: message = L10n.tr("form.key.publicKey")
+            case .unreadableKeyFile: message = L10n.tr("form.key.unreadable")
+            case .invalidPrivateKey: message = L10n.tr("form.key.invalid")
+            case .unchangedCopy: message = L10n.tr("form.copy.unchanged.message")
+            }
         default:
             message = error.localizedDescription
         }

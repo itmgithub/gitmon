@@ -59,7 +59,7 @@ If we ever change this policy, we will update this page and the "Last updated" d
 
 ## Contact
 
-Questions? Contact: **gitmon -a-t- nomiti -d-o-t- nl**
+Questions? Contact: **gitmon -a-t- notmi -d-o-t- nl**
 
 ---
 

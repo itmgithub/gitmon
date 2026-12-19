@@ -251,7 +251,11 @@ final class RepositorySession {
     /// key the server presents (after the user confirmed a legitimate change).
     func resetTrustedHostKey() {
         configuration.trustedHostKey = nil
-        try? store.upsert(configuration)
+        do {
+            try store.upsert(configuration)
+        } catch {
+            present(error)
+        }
     }
 
     // MARK: - Helpers
@@ -281,7 +285,12 @@ final class RepositorySession {
             present(error)
         }
         askedForPassphrase = false
-        storeFirstSeenHostKey()
+        do {
+            try storeFirstSeenHostKey()
+        } catch {
+            // An error of the operation itself takes precedence.
+            if alert == nil { present(error) }
+        }
         contentVersion += 1
         await refresh()
         return succeeded
@@ -355,12 +364,16 @@ final class RepositorySession {
         }
     }
 
-    private func storeFirstSeenHostKey() {
+    /// Remembers the host key seen during the operation when the host has no
+    /// trusted key yet (trust on first use).
+    /// - Throws: when the configuration could not be saved. The key is then
+    ///   not remembered, and the next connection trusts whatever key it sees.
+    private func storeFirstSeenHostKey() throws {
         defer { hostKeyRecorder = nil }
         guard let seen = hostKeyRecorder?.seen else { return }
         if configuration.trustedHostKey?.host != seen.host {
             configuration.trustedHostKey = .init(host: seen.host, fingerprint: seen.fingerprint)
-            try? store.upsert(configuration)
+            try store.upsert(configuration)
         }
     }
 }

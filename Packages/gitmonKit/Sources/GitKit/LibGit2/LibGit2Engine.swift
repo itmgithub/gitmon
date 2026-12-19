@@ -13,7 +13,7 @@ import Clibgit2
 /// touch the same repository concurrently.
 public final class LibGit2Engine: GitEngine {
 
-    private let queue = DispatchQueue(label: "nl.itmon.gitmon.LibGit2Engine", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "nl.notmi.gitmon.LibGit2Engine", qos: .userInitiated)
 
     /// Name of the remote all network operations use.
     private let remoteName = "origin"

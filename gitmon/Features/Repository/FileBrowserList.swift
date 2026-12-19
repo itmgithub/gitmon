@@ -17,22 +17,21 @@ import UniformTypeIdentifiers
 ///   Files app into this directory.
 struct FileBrowserList: View {
     let session: RepositorySession
-    /// Directory relative to the working copy root ("" for the root).
-    let path: String
     /// Shows the repository information above the files (root only).
-    var showsHeader = false
+    let showsHeader: Bool
 
-    @State private var entries: [FileEntry] = []
+    @State private var model: FileBrowserModel
     @State private var editRequest: EditRequest?
-    @State private var newItemKind: NewItemKind?
+    @State private var newItemKind: FileBrowserModel.NewItemKind?
     @State private var newItemName = ""
     @State private var showsImporter = false
-    @State private var errorMessage: String?
 
-    /// What the name prompt creates.
-    private enum NewItemKind {
-        case file
-        case folder
+    /// - Parameter path: Directory relative to the working copy root ("" for
+    ///   the root).
+    init(session: RepositorySession, path: String, showsHeader: Bool = false) {
+        self.session = session
+        self.showsHeader = showsHeader
+        _model = State(initialValue: FileBrowserModel(session: session, path: path))
     }
 
     var body: some View {
@@ -41,11 +40,11 @@ struct FileBrowserList: View {
                 RepositoryInfoSection(session: session)
             }
             Section {
-                if entries.isEmpty {
+                if model.entries.isEmpty {
                     Text(L10n.tr("files.empty"))
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(entries) { entry in
+                    ForEach(model.entries) { entry in
                         row(for: entry)
                     }
                 }
@@ -58,9 +57,7 @@ struct FileBrowserList: View {
             }
         }
         .refreshable { await session.refresh() }
-        .task(id: session.contentVersion) {
-            entries = session.files.entries(in: path)
-        }
+        .task(id: session.contentVersion) { model.reload() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -100,15 +97,15 @@ struct FileBrowserList: View {
             Text(L10n.tr(newItemKind == .folder ? "add.folder.message" : "add.file.message"))
         }
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-            importItems(result)
+            model.importItems(result)
         }
         .alert(
             L10n.tr("error.title"),
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+            isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
         ) {
             Button(L10n.tr("common.ok"), role: .cancel) {}
         } message: {
-            Text(errorMessage ?? "")
+            Text(model.errorMessage ?? "")
         }
         .sheet(item: $editRequest) { request in
             FileEditorView(session: session, path: request.path, mode: request.mode)
@@ -119,33 +116,10 @@ struct FileBrowserList: View {
 
     private func createNewItem() {
         guard let kind = newItemKind else { return }
-        do {
-            switch kind {
-            case .file:
-                let path = try session.files.createFile(named: newItemName, in: self.path)
-                // Start writing right away.
-                editRequest = EditRequest(path: path, mode: .text)
-            case .folder:
-                try session.files.createDirectory(named: newItemName, in: self.path)
-            }
-            Task { await session.fileWasModified() }
-        } catch {
-            errorMessage = ErrorPresentation(error).message
+        if let path = model.createItem(kind, named: newItemName) {
+            // Start writing right away.
+            editRequest = EditRequest(path: path, mode: .text)
         }
-    }
-
-    private func importItems(_ result: Result<[URL], Error>) {
-        do {
-            let urls = try result.get()
-            guard !urls.isEmpty else { return }
-            for url in urls {
-                try session.files.importItem(from: url, into: path)
-            }
-            session.notice = L10n.tr("add.imported", urls.count)
-        } catch {
-            errorMessage = ErrorPresentation(error).message
-        }
-        Task { await session.fileWasModified() }
     }
 
     // MARK: - Rows
@@ -154,7 +128,9 @@ struct FileBrowserList: View {
     private func row(for entry: FileEntry) -> some View {
         if entry.isDirectory {
             NavigationLink(value: Route.directory(repositoryID: session.repositoryID, path: entry.relativePath)) {
-                FileRowLabel(entry: entry, status: nil, containsChanges: session.directoryContainsChanges(entry.relativePath))
+                FileRowLabel(
+                    entry: entry, status: nil, containsChanges: session.directoryContainsChanges(entry.relativePath)
+                )
             }
         } else {
             fileRow(for: entry)
@@ -189,13 +165,12 @@ struct FileBrowserList: View {
             }
         }
     }
-
 }
 
 /// A request to open the editor for a file.
 struct EditRequest: Identifiable {
     let path: String
-    let mode: FileEditorView.Mode
+    let mode: FileEditorModel.Mode
     var id: String { "\(path)#\(mode)" }
 }
 
@@ -294,5 +269,11 @@ extension GitChange {
         case .renamed: L10n.tr("status.renamed")
         case .conflicted: L10n.tr("status.conflicted")
         }
+    }
+}
+
+#Preview {
+    NavigationStack {
+        FileBrowserList(session: PreviewData.session(), path: "", showsHeader: true)
     }
 }

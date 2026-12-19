@@ -24,3 +24,9 @@ struct DirectoryView: View {
             .repositorySessionFeedback(session)
     }
 }
+
+#Preview {
+    NavigationStack {
+        DirectoryView(session: PreviewData.session(), path: "Sources")
+    }
+}

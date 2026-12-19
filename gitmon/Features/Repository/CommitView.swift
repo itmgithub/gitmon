@@ -68,11 +68,13 @@ struct CommitView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.tr("action.commit")) {
                         Task {
-                            if await session.commit(message: trimmedMessage, stageAllChanges: stageAllChanges && session.hasUnstagedChanges) {
+                            let stagesAll = stageAllChanges && session.hasUnstagedChanges
+                            if await session.commit(message: trimmedMessage, stageAllChanges: stagesAll) {
                                 dismiss()
                             }
                         }
                     }
+                    .keyboardShortcut(.return, modifiers: .command)
                     .disabled(trimmedMessage.isEmpty || session.isBusy)
                 }
             }
@@ -80,4 +82,8 @@ struct CommitView: View {
             .repositorySessionFeedback(session)
         }
     }
+}
+
+#Preview {
+    CommitView(session: PreviewData.session())
 }

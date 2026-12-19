@@ -12,32 +12,31 @@ import GitKit
 struct LogView: View {
     let session: RepositorySession
 
-    /// Number of commits loaded per page.
-    static let pageSize = 50
+    @State private var model: LogModel
 
-    @State private var commits: [GitCommitInfo] = []
-    @State private var hasMore = true
-    @State private var isLoading = false
-    @State private var errorMessage: String?
+    init(session: RepositorySession) {
+        self.session = session
+        _model = State(initialValue: LogModel(session: session))
+    }
 
     var body: some View {
         List {
-            ForEach(commits) { commit in
+            ForEach(model.commits) { commit in
                 NavigationLink(value: Route.commit(repositoryID: session.repositoryID, commit: commit)) {
                     CommitRow(commit: commit, isHead: commit.id == session.info?.headCommit?.id)
                 }
-                .onAppear {
-                    if commit.id == commits.last?.id { Task { await loadNextPage() } }
-                }
+                .onAppear { Task { await model.loadMore(after: commit) } }
             }
-            if isLoading {
+            if model.isLoading {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
         .overlay {
-            if commits.isEmpty && !isLoading {
-                if let errorMessage {
-                    ContentUnavailableView(L10n.tr("log.error"), systemImage: "exclamationmark.triangle", description: Text(errorMessage))
+            if model.commits.isEmpty && !model.isLoading {
+                if let errorMessage = model.errorMessage {
+                    ContentUnavailableView(
+                        L10n.tr("log.error"), systemImage: "exclamationmark.triangle", description: Text(errorMessage)
+                    )
                 } else {
                     ContentUnavailableView(L10n.tr("header.noCommits"), systemImage: "clock")
                 }
@@ -45,30 +44,21 @@ struct LogView: View {
         }
         .navigationTitle(L10n.tr("log.title"))
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await reload() }
-        // Reload when HEAD moves (commit, pull) while this screen exists.
-        .task(id: session.info?.headCommit?.id) { await reload() }
-    }
-
-    private func reload() async {
-        commits = []
-        hasMore = true
-        await loadNextPage()
-    }
-
-    private func loadNextPage() async {
-        guard hasMore, !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            let page = try await session.history(skip: commits.count, limit: Self.pageSize)
-            commits += page
-            hasMore = page.count == Self.pageSize
-            errorMessage = nil
-        } catch {
-            hasMore = false
-            errorMessage = ErrorPresentation(error).message
+        .refreshable { await model.reload() }
+        .toolbar {
+            // Pull to refresh needs a touch screen; on a Mac or with a
+            // keyboard, the button and ⌘R do the same.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task { await model.reload() }
+                } label: {
+                    Label(L10n.tr("repository.refresh"), systemImage: "arrow.clockwise")
+                }
+                .keyboardShortcut("r")
+            }
         }
+        // Reload when HEAD moves (commit, pull) while this screen exists.
+        .task(id: session.info?.headCommit?.id) { await model.reload() }
     }
 }
 
@@ -94,7 +84,7 @@ private struct CommitRow: View {
                     .monospaced()
                     .foregroundStyle(.tint)
                 if isHead {
-                    Text("HEAD")
+                    Text(verbatim: "HEAD")
                         .font(.caption2.bold())
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
@@ -109,5 +99,11 @@ private struct CommitRow: View {
             .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
+    }
+}
+
+#Preview {
+    NavigationStack {
+        LogView(session: PreviewData.session())
     }
 }

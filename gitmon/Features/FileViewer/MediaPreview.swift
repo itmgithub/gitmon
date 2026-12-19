@@ -281,3 +281,7 @@ private struct MediaInfoBar: View {
             .background(.bar)
     }
 }
+
+#Preview {
+    MediaPreview(data: UIImage(systemName: "photo")?.pngData() ?? Data(), format: .png)
+}

@@ -9,11 +9,13 @@ import GitKit
 /// Details of one commit: message, id, author, date, parents and the files
 /// it changed (compared to its first parent).
 struct CommitDetailView: View {
-    let session: RepositorySession
-    let commit: GitCommitInfo
+    @State private var model: CommitDetailModel
 
-    @State private var changes: [GitCommitChange]?
-    @State private var errorMessage: String?
+    init(session: RepositorySession, commit: GitCommitInfo) {
+        _model = State(initialValue: CommitDetailModel(session: session, commit: commit))
+    }
+
+    private var commit: GitCommitInfo { model.commit }
 
     var body: some View {
         List {
@@ -46,14 +48,14 @@ struct CommitDetailView: View {
             }
 
             Section(L10n.tr("log.changedFiles")) {
-                if let changes {
+                if let changes = model.changes {
                     if changes.isEmpty {
                         Text(L10n.tr("log.noChanges")).foregroundStyle(.secondary)
                     }
                     ForEach(changes) { change in
                         ChangedFileRow(change: change)
                     }
-                } else if let errorMessage {
+                } else if let errorMessage = model.errorMessage {
                     Text(errorMessage).foregroundStyle(.secondary)
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
@@ -62,13 +64,7 @@ struct CommitDetailView: View {
         }
         .navigationTitle(commit.shortID)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            do {
-                changes = try await session.changes(in: commit)
-            } catch {
-                errorMessage = ErrorPresentation(error).message
-            }
-        }
+        .task { await model.load() }
     }
 }
 
@@ -103,5 +99,11 @@ private struct ChangedFileRow: View {
         case .deleted: .red
         default: .orange
         }
+    }
+}
+
+#Preview {
+    NavigationStack {
+        CommitDetailView(session: PreviewData.session(), commit: PreviewGitEngine.commits[0])
     }
 }

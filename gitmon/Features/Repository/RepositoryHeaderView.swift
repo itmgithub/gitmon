@@ -71,3 +71,8 @@ struct RepositoryHeaderView: View {
         return L10n.tr("header.aheadBehind", info.ahead, info.behind, upstream)
     }
 }
+
+#Preview {
+    RepositoryHeaderView(session: PreviewData.session())
+        .padding()
+}

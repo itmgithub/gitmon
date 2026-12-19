@@ -19,6 +19,7 @@ struct RepositoryListView: View {
     @State private var showsNewRepository = false
     @State private var showsSettings = false
     @State private var editedRepository: RepositoryConfiguration?
+    @State private var copiedRepository: RepositoryConfiguration?
     @State private var repositoryToDelete: RepositoryConfiguration?
     @State private var errorMessage: String?
 
@@ -29,7 +30,7 @@ struct RepositoryListView: View {
                     NavigationLink(value: repository.id) {
                         RepositoryRow(
                             repository: repository,
-                            isCloned: dependencies.workspace.hasWorkingCopy(for: repository.id)
+                            isCloned: dependencies.hasWorkingCopy(for: repository.id)
                         )
                     }
                     // iPad with pointer or long press: the same actions as the swipe.
@@ -38,6 +39,11 @@ struct RepositoryListView: View {
                             editedRepository = repository
                         } label: {
                             Label(L10n.tr("common.edit"), systemImage: "pencil")
+                        }
+                        Button {
+                            copiedRepository = repository
+                        } label: {
+                            Label(L10n.tr("repositories.copy"), systemImage: "plus.square.on.square")
                         }
                         Button(role: .destructive) {
                             repositoryToDelete = repository
@@ -68,6 +74,7 @@ struct RepositoryListView: View {
                     } label: {
                         Label(L10n.tr("settings.title"), systemImage: "gear")
                     }
+                    .keyboardShortcut(",")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -75,6 +82,7 @@ struct RepositoryListView: View {
                     } label: {
                         Label(L10n.tr("repositories.add"), systemImage: "plus")
                     }
+                    .keyboardShortcut("n")
                 }
             }
         } detail: {
@@ -117,6 +125,9 @@ struct RepositoryListView: View {
         }
         .sheet(item: $editedRepository) { repository in
             NavigationStack { RepositoryFormView(configuration: repository) }
+        }
+        .sheet(item: $copiedRepository) { repository in
+            NavigationStack { RepositoryFormView(copying: repository) }
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
@@ -204,4 +215,11 @@ private struct RepositoryRow: View {
         }
         .padding(.vertical, 2)
     }
+}
+
+#Preview {
+    let dependencies = PreviewData.dependencies()
+    let _ = PreviewData.session(in: dependencies) // writes the sample working copy
+    RepositoryListView()
+        .previewEnvironment(dependencies)
 }

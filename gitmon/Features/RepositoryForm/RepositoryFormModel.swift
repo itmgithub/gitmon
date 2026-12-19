@@ -11,12 +11,28 @@ import GitKit
 @Observable
 final class RepositoryFormModel {
 
+    /// Problems with a private key the user imports or pastes. Turned into
+    /// text by ``ErrorPresentation``.
     enum FormError: Error {
         case unreadableKeyFile
         case emptyClipboard
         case invalidPrivateKey
         /// A public key (`ssh-ed25519 AAAA…`, `.pub` file) instead of the private key.
         case publicKeyInsteadOfPrivateKey
+        /// A copy that is identical to the repository it was copied from.
+        case unchangedCopy
+    }
+
+    /// What the form does with the configuration it starts from.
+    enum Purpose {
+        /// A new, empty configuration.
+        case add
+        /// Changes an existing configuration.
+        case edit(RepositoryConfiguration)
+        /// A new configuration that starts as a copy of an existing one,
+        /// secrets included, for example for another repository on the same
+        /// server.
+        case copy(of: RepositoryConfiguration)
     }
 
     // MARK: Fields
@@ -42,17 +58,29 @@ final class RepositoryFormModel {
 
     // MARK: State
 
-    let isEditing: Bool
+    let purpose: Purpose
     @ObservationIgnored private let original: RepositoryConfiguration?
+    /// For a copy: the values it started with, to detect an unchanged copy.
+    @ObservationIgnored private var copiedValues: Values?
     @ObservationIgnored private var nameWasEdited = false
     @ObservationIgnored private var suggestedName = ""
     @ObservationIgnored private var usernameWasEdited = false
     @ObservationIgnored private var suggestedUsername = ""
 
-    init(configuration: RepositoryConfiguration?, credentials: CredentialStoring) {
-        original = configuration
-        isEditing = configuration != nil
-        guard let configuration else { return }
+    init(purpose: Purpose, credentials: CredentialStoring) {
+        self.purpose = purpose
+        let configuration: RepositoryConfiguration
+        switch purpose {
+        case .add:
+            original = nil
+            return
+        case let .edit(edited):
+            original = edited
+            configuration = edited
+        case let .copy(source):
+            original = nil
+            configuration = source
+        }
         name = configuration.name
         remoteURL = configuration.remoteURL
         authentication = configuration.authentication
@@ -65,6 +93,16 @@ final class RepositoryFormModel {
         savesPassphrase = configuration.savesPassphrase
         nameWasEdited = true
         usernameWasEdited = true
+
+        if case .copy = purpose {
+            // Name and username of a copy follow a changed URL, unless they
+            // differ from what the source's URL suggests.
+            suggestedName = parsedURL?.repositoryName ?? ""
+            nameWasEdited = name != suggestedName
+            suggestedUsername = parsedURL?.user ?? ""
+            usernameWasEdited = username != suggestedUsername
+            copiedValues = values
+        }
     }
 
     // MARK: Derived values
@@ -75,6 +113,12 @@ final class RepositoryFormModel {
 
     var availableMethods: [RepositoryConfiguration.AuthenticationMethod] {
         transport.map { RepositoryConfiguration.AuthenticationMethod.available(for: $0) } ?? []
+    }
+
+    /// `true` for a copy that has not been changed (yet). Saving it would
+    /// only create a duplicate.
+    var isUnchangedCopy: Bool {
+        copiedValues != nil && copiedValues == values
     }
 
     /// Information about the entered private key (nil if none or invalid).
@@ -133,10 +177,16 @@ final class RepositoryFormModel {
     }
 
     /// Validates and stores the configuration and its secrets.
+    /// - Throws: ``FormError/unchangedCopy`` for a copy without changes.
     @discardableResult
     func save(to store: RepositoryStore, credentials: CredentialStoring) throws -> RepositoryConfiguration {
+        if isUnchangedCopy { throw FormError.unchangedCopy }
         let url = remoteURL.trimmingCharacters(in: .whitespacesAndNewlines)
         var configuration = original ?? RepositoryConfiguration(name: name, remoteURL: url, authentication: authentication)
+        if case let .copy(source) = purpose {
+            // Same server, same host key; cleared below when the host differs.
+            configuration.trustedHostKey = source.trustedHostKey
+        }
         // A different server means a different host key.
         if configuration.host != parsedURL?.host {
             configuration.trustedHostKey = nil
@@ -159,6 +209,30 @@ final class RepositoryFormModel {
     }
 
     // MARK: Private
+
+    /// The values that end up in the configuration and the Keychain, in the
+    /// form ``save(to:credentials:)`` stores them.
+    private struct Values: Equatable {
+        var name, remoteURL, username, authorName, authorEmail: String
+        var authentication: RepositoryConfiguration.AuthenticationMethod
+        var password, privateKey, passphrase: String
+        var savesPassphrase: Bool
+    }
+
+    private var values: Values {
+        Values(
+            name: name.trimmingCharacters(in: .whitespaces),
+            remoteURL: remoteURL.trimmingCharacters(in: .whitespacesAndNewlines),
+            username: authentication == .none ? "" : username.trimmingCharacters(in: .whitespaces),
+            authorName: authorName.trimmingCharacters(in: .whitespaces),
+            authorEmail: authorEmail.trimmingCharacters(in: .whitespaces),
+            authentication: authentication,
+            password: authentication == .password ? password : "",
+            privateKey: authentication == .sshKey ? privateKey : "",
+            passphrase: authentication == .sshKey && savesPassphrase ? passphrase : "",
+            savesPassphrase: savesPassphrase
+        )
+    }
 
     private func remoteURLDidChange() {
         guard let parsedURL else { return }
