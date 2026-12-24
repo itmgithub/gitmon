@@ -7,6 +7,363 @@
     "%lld." : {
 
     },
+    "branches.changesMove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes that you have not committed move along when you switch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wijzigingen die je nog niet hebt gecommit gaan mee als je wisselt."
+          }
+        }
+      }
+    },
+    "branches.fetch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get branches from the server"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches ophalen van de server"
+          }
+        }
+      }
+    },
+    "branches.local" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op dit apparaat"
+          }
+        }
+      }
+    },
+    "branches.new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New branch"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe branch"
+          }
+        }
+      }
+    },
+    "branches.new.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch starts at the last commit of %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De branch begint bij de laatste commit van %@."
+          }
+        }
+      }
+    },
+    "branches.noneOnServer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No other branches"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen andere branches"
+          }
+        }
+      }
+    },
+    "branches.notPushed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not pushed yet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog niet gepusht"
+          }
+        }
+      }
+    },
+    "branches.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only on the server"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen op de server"
+          }
+        }
+      }
+    },
+    "branches.serverFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a branch to work on it on this device. Pull down to get the latest branches."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op een branch om er op dit apparaat mee te werken. Trek omlaag om de nieuwste branches op te halen."
+          }
+        }
+      }
+    },
+    "branches.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches"
+          }
+        }
+      }
+    },
+    "error.branchExists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There already is a branch named “%@”, on this device or on the server."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is al een branch met de naam “%@”, op dit apparaat of op de server."
+          }
+        }
+      }
+    },
+    "error.invalidBranchName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” cannot be used as the name of a branch. Do not use spaces or the characters ~ ^ : ? * [ and \\."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” kan niet als naam van een branch worden gebruikt. Gebruik geen spaties of de tekens ~ ^ : ? * [ en \\."
+          }
+        }
+      }
+    },
+    "error.mergeInProgress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A merge is not finished yet. Resolve the conflicts and commit first."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een merge is nog niet afgerond. Los eerst de conflicten op en commit."
+          }
+        }
+      }
+    },
+    "forceClone.otherBranches" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These branches have commits that may not be on the remote, and will be lost: %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze branches hebben commits die misschien niet op de remote staan en verloren gaan: %@."
+          }
+        }
+      }
+    },
+    "log.scope" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits"
+          }
+        }
+      }
+    },
+    "log.scope.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All branches"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle branches"
+          }
+        }
+      }
+    },
+    "log.scope.current" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This branch"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze branch"
+          }
+        }
+      }
+    },
+    "notice.branchCreated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created branch %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch %@ gemaakt"
+          }
+        }
+      }
+    },
+    "notice.switched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switched to %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewisseld naar %@"
+          }
+        }
+      }
+    },
+    "operation.fetching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting branches…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches ophalen…"
+          }
+        }
+      }
+    },
+    "operation.switching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching branch…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wisselen van branch…"
+          }
+        }
+      }
+    },
     "•" : {
 
     },
@@ -948,6 +1305,23 @@
         }
       }
     },
+    "error.insecureConnection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection to %@ is not encrypted (http://), so your password or token was not sent. Change the URL of this repository to https://."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De verbinding met %@ is niet versleuteld (http://). Daarom is je wachtwoord of token niet verstuurd. Wijzig de URL van deze repository in https://."
+          }
+        }
+      }
+    },
     "error.invalidPrivateKey" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1152,6 +1526,23 @@
         }
       }
     },
+    "error.network.repositoryNotFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server has no repository at this path. Check the path in the URL. For a path in the home directory, use git@git.example.com:org/repo.git."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server heeft geen repository op dit pad. Controleer het pad in de URL. Gebruik voor een pad in de homedirectory git@git.example.com:org/repo.git."
+          }
+        }
+      }
+    },
     "error.network.serverError" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1267,6 +1658,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De server heeft %@ geweigerd: %@. Doe eerst een pull en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "error.redirectedToOtherServer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server redirects to another server: %@. Your sign-in details were not sent there. If you trust that server, enter its address as the URL of this repository."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server verwijst door naar een andere server: %@. Je inloggegevens zijn daar niet naartoe gestuurd. Vertrouw je die server, vul dan dat adres in als URL van deze repository."
           }
         }
       }
@@ -2161,13 +2569,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For example:\nHTTPS: https://git.example.com/org/repo.git\nSSH: ssh://git@git.example.com/org/repo.git"
+            "value" : "For example:\nHTTPS: https://git.example.com/org/repo.git\nSSH: ssh://git@git.example.com/org/repo.git\nSSH, path in the home directory: git@git.example.com:org/repo.git"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bijvoorbeeld:\nHTTPS: https://git.example.com/org/repo.git\nSSH: ssh://git@git.example.com/org/repo.git"
+            "value" : "Bijvoorbeeld:\nHTTPS: https://git.example.com/org/repo.git\nSSH: ssh://git@git.example.com/org/repo.git\nSSH, pad in de homedirectory: git@git.example.com:org/repo.git"
           }
         }
       }
@@ -2185,6 +2593,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repository-URL"
+          }
+        }
+      }
+    },
+    "form.validation.insecure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A password or token is not sent over http://. Use an https:// URL."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een wachtwoord of token wordt niet via http:// verstuurd. Gebruik een https://-URL."
           }
         }
       }
@@ -2253,6 +2678,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vul een wachtwoord of token in."
+          }
+        }
+      }
+    },
+    "form.validation.path" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the path of the repository to the URL."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg het pad van de repository toe aan de URL."
           }
         }
       }
@@ -3362,6 +3804,23 @@
         }
       }
     },
+    "settings.copyright" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright"
+          }
+        }
+      }
+    },
     "settings.developer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3481,6 +3940,40 @@
         }
       }
     },
+    "settings.section.appearance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weergave"
+          }
+        }
+      }
+    },
+    "settings.section.files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden"
+          }
+        }
+      }
+    },
     "settings.section.language" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3494,6 +3987,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taal"
+          }
+        }
+      }
+    },
+    "settings.syntaxHighlighting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syntax highlighting"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syntaxiskleuring"
+          }
+        }
+      }
+    },
+    "settings.syntaxHighlighting.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows source code in color when you view a file. Not used for files with more than a million characters."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toont broncode in kleur als je een bestand bekijkt. Niet bij bestanden van meer dan een miljoen tekens."
+          }
+        }
+      }
+    },
+    "settings.theme" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thema"
+          }
+        }
+      }
+    },
+    "settings.theme.dark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donker"
+          }
+        }
+      }
+    },
+    "settings.theme.light" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licht"
+          }
+        }
+      }
+    },
+    "settings.theme.system" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systeem"
           }
         }
       }
@@ -3698,6 +4293,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gewijzigd"
+          }
+        }
+      }
+    },
+    "store.unreadable.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list of repositories cannot be read. Nothing has been changed or deleted. Unlock your device and try again."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De lijst met repositories kan niet gelezen worden. Er is niets gewijzigd of verwijderd. Ontgrendel je apparaat en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "store.unreadable.retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw proberen"
+          }
+        }
+      }
+    },
+    "store.unreadable.startOver" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start with an empty list"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginnen met een lege lijst"
+          }
+        }
+      }
+    },
+    "store.unreadable.startOver.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current repositories no longer appear in the app. The unreadable list and the local files stay on this device."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je huidige repositories staan dan niet meer in de app. De onleesbare lijst en de lokale bestanden blijven op dit apparaat staan."
+          }
+        }
+      }
+    },
+    "store.unreadable.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositories cannot be read"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositories kunnen niet gelezen worden"
           }
         }
       }

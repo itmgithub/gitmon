@@ -12,6 +12,7 @@ import GitKit
 /// When the repository has not been cloned yet, the user is asked to clone.
 struct RepositoryView: View {
     let session: RepositorySession
+    @Environment(Router.self) private var router
     @State private var showsCommit = false
     @State private var showsEdit = false
     @State private var showsCopy = false
@@ -37,6 +38,14 @@ struct RepositoryView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if session.hasWorkingCopy {
+                        Button {
+                            router.push(.branches(repositoryID: session.repositoryID))
+                        } label: {
+                            Label(L10n.tr("branches.title"), systemImage: "arrow.triangle.branch")
+                        }
+                        Divider()
+                    }
                     Button {
                         showsEdit = true
                     } label: {
@@ -101,6 +110,10 @@ struct RepositoryView: View {
         } else if session.info?.upstreamBranch == nil, session.info?.headCommit != nil {
             parts.append(L10n.tr("forceClone.noUpstream"))
         }
+        let others = session.otherUnpushedBranches.map(\.name)
+        if !others.isEmpty {
+            parts.append(L10n.tr("forceClone.otherBranches", others.joined(separator: ", ")))
+        }
         return parts.joined(separator: "\n\n")
     }
 
@@ -128,155 +141,6 @@ struct RepositoryView: View {
                 .buttonStyle(.borderedProminent)
             }
         }
-    }
-}
-
-/// Bottom toolbar with pull, push, add and commit.
-struct GitActionsToolbar: ToolbarContent {
-    let session: RepositorySession
-    @Binding var showsCommit: Bool
-
-    var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .bottomBar) {
-            Button {
-                Task { await session.pull() }
-            } label: {
-                Label(L10n.tr("action.pull"), systemImage: "arrow.down.circle")
-            }
-            Spacer()
-            Button {
-                Task { await session.push() }
-            } label: {
-                Label(L10n.tr("action.push"), systemImage: "arrow.up.circle")
-            }
-            Spacer()
-            Button {
-                Task { await session.stageAll() }
-            } label: {
-                Label(L10n.tr("action.addAll"), systemImage: "plus.circle")
-            }
-            .disabled(!session.hasUnstagedChanges)
-            Spacer()
-            Button {
-                showsCommit = true
-            } label: {
-                Label(L10n.tr("action.commit"), systemImage: "checkmark.circle")
-            }
-            .disabled(session.statuses.isEmpty)
-        }
-    }
-}
-
-// MARK: - Feedback (progress, alerts, notices)
-
-extension View {
-    /// Shows the session's progress overlay, error alerts and notices.
-    func repositorySessionFeedback(_ session: RepositorySession) -> some View {
-        modifier(RepositorySessionFeedback(session: session))
-    }
-}
-
-private struct RepositorySessionFeedback: ViewModifier {
-    @Bindable var session: RepositorySession
-    /// Text of the passphrase prompt; never stored.
-    @State private var passphrase = ""
-
-    func body(content: Content) -> some View {
-        content
-            .disabled(session.isBusy)
-            .overlay(alignment: .center) {
-                // The first clone shows its progress in the clone prompt; a
-                // forced clone (working copy present) uses the overlay.
-                if let operation = session.operation, operation != .cloning || session.hasWorkingCopy {
-                    OperationOverlay(operation: operation, progress: session.transferProgress)
-                }
-            }
-            .overlay(alignment: .bottom) {
-                if let notice = session.notice {
-                    NoticeBanner(text: notice)
-                        .task(id: notice) {
-                            try? await Task.sleep(for: .seconds(2.5))
-                            if session.notice == notice { session.notice = nil }
-                        }
-                }
-            }
-            .animation(.default, value: session.notice)
-            .alert(
-                L10n.tr("passphrase.title"),
-                isPresented: Binding(get: { session.passphraseRequest != nil }, set: { _ in }),
-                presenting: session.passphraseRequest
-            ) { request in
-                SecureField(L10n.tr("form.auth.passphraseShort"), text: $passphrase)
-                Button(L10n.tr("passphrase.connect")) {
-                    session.providePassphrase(passphrase)
-                    passphrase = ""
-                }
-                Button(L10n.tr("common.cancel"), role: .cancel) {
-                    session.cancelPassphraseRequest()
-                    passphrase = ""
-                }
-            } message: { request in
-                Text(L10n.tr(request.isRetry ? "passphrase.retry" : "passphrase.message", session.configuration.name))
-            }
-            .alert(
-                session.alert?.title ?? "",
-                isPresented: Binding(get: { session.alert != nil }, set: { if !$0 { session.alert = nil } }),
-                presenting: session.alert
-            ) { alert in
-                if alert.offersHostKeyReset {
-                    Button(L10n.tr("hostKey.trustNew"), role: .destructive) { session.resetTrustedHostKey() }
-                    Button(L10n.tr("common.cancel"), role: .cancel) {}
-                } else {
-                    Button(L10n.tr("common.ok"), role: .cancel) {}
-                }
-            } message: { alert in
-                Text(alert.message)
-            }
-    }
-}
-
-/// Progress indicator while a git operation runs.
-private struct OperationOverlay: View {
-    let operation: RepositorySession.Operation
-    let progress: GitTransferProgress?
-
-    var body: some View {
-        VStack(spacing: 12) {
-            if let progress, progress.totalObjects > 0 {
-                ProgressView(value: progress.fractionCompleted)
-                    .frame(width: 160)
-            } else {
-                ProgressView()
-            }
-            Text(title).font(.callout)
-        }
-        .padding(24)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private var title: String {
-        switch operation {
-        case .cloning: L10n.tr("operation.cloning")
-        case .pulling: L10n.tr("operation.pulling")
-        case .pushing: L10n.tr("operation.pushing")
-        case .committing: L10n.tr("operation.committing")
-        case .staging: L10n.tr("operation.staging")
-        }
-    }
-}
-
-/// Short confirmation at the bottom of the screen.
-private struct NoticeBanner: View {
-    let text: String
-
-    var body: some View {
-        Label(text, systemImage: "checkmark.circle.fill")
-            .font(.callout)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.regularMaterial, in: Capsule())
-            .padding(.bottom, 64)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }
 

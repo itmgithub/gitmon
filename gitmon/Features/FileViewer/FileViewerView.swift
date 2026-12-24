@@ -12,12 +12,21 @@ import ContentKit
 /// * markdown: source text / rendered document
 /// * images, PDF: hex dump / the image or document itself
 ///
+/// Source code gets colors when syntax highlighting is on in the settings.
+///
 /// The toggle remembers the last choice (separately for markdown and media).
 struct FileViewerView: View {
     let session: RepositorySession
 
     @State private var model: FileViewerModel
     @State private var editRequest: EditRequest?
+    @AppStorage(SyntaxHighlighting.defaultsKey) private var highlightsSyntax = false
+
+    /// Whatever makes it necessary to read the file or color it again.
+    private struct LoadTrigger: Equatable {
+        let contentVersion: Int
+        let highlightsSyntax: Bool
+    }
 
     init(session: RepositorySession, path: String, initialMode: FileViewMode) {
         self.session = session
@@ -44,7 +53,10 @@ struct FileViewerView: View {
         .sheet(item: $editRequest) { request in
             FileEditorView(session: session, path: request.path, mode: request.mode)
         }
-        .task(id: session.contentVersion) { await model.load() }
+        .task(id: LoadTrigger(contentVersion: session.contentVersion, highlightsSyntax: highlightsSyntax)) {
+            await model.load()
+            await model.updateHighlights(enabled: highlightsSyntax)
+        }
     }
 
     // MARK: - Content
@@ -59,7 +71,7 @@ struct FileViewerView: View {
         case .markdown where model.mode == .preview:
             MarkdownPreview(document: MarkdownDocument(parsing: content.text ?? ""))
         case .markdown, .text:
-            TextContentView(text: content.text ?? "")
+            TextContentView(text: content.text ?? "", highlights: content.highlights)
         }
     }
 
@@ -98,9 +110,10 @@ struct FileViewerView: View {
 /// files of many megabytes are shown completely and scroll smoothly.
 struct TextContentView: View {
     let text: String
+    var highlights: [SyntaxToken] = []
 
     var body: some View {
-        LargeTextView(initialText: text, isEditable: false)
+        LargeTextView(initialText: text, isEditable: false, highlights: highlights)
             .id(text.hashValue) // new text (after a pull or save) → new view
     }
 }

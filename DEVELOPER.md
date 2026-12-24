@@ -22,6 +22,7 @@ its users, see [README.md](README.md).
 13. [Testing](#13-testing)
 14. [Recipes: common changes](#14-recipes-common-changes)
 15. [Pitfalls](#15-pitfalls)
+16. [Publishing the source](#16-publishing-the-source)
 
 ---
 
@@ -41,11 +42,11 @@ The script downloads and builds OpenSSL (libcrypto), libssh2 and libgit2
 (see [Dependencies](#3-dependencies)) and merges them into one static
 `Clibgit2.xcframework`, which is not committed.
 
-Version and build number: `MARKETING_VERSION` is the version (`1.1`) and
+Version and build number: `MARKETING_VERSION` is the version (`1.2`) and
 `CURRENT_PROJECT_VERSION` is the build number, `YYYYMMDD##` (build date
 plus a two digit increment, for example `2026121301`). Raise the build
 number by hand for every build you upload. `AppVersion.displayString`
-shows both in Settings as `v1.1 (2026121901)`.
+shows both in Settings as `v1.2 (2026122402)`.
 
 Read the code in this order:
 
@@ -93,7 +94,10 @@ packaged into one static `Clibgit2.xcframework`:
 
 HTTPS uses Apple's SecureTransport, so it relies on the iOS system trust
 store. zlib and regex use libgit2's bundled copies. The versions are
-pinned at the top of the script.
+pinned at the top of the script, together with the SHA-256 checksum of
+each source tarball. A tarball with another checksum is refused. The script
+uses `Scripts/lib/sources.sh` (download, verify, patch) and
+`Scripts/lib/builders.sh` (one function per library).
 
 **Only use stable releases.** Do not use release candidates, betas or
 unreleased commits from a main branch. For OpenSSL, stay on the current
@@ -108,7 +112,7 @@ automatically. libssh2 1.11.1 currently has such patches; see
 
 To upgrade a library:
 
-1. Change its version at the top of `Scripts/build-libgit2.sh` and run
+1. Change its version and checksum at the top of `Scripts/build-libgit2.sh` and run
    `Scripts/build-libgit2.sh --force`.
 2. Update the version in
    [ThirdPartyLibrary.swift](gitmon/Features/Settings/ThirdPartyLibrary.swift).
@@ -142,7 +146,8 @@ Swift tools version 6.0, Swift 6 language mode. It has two products:
   excepted).
 - **ContentKit**: pure Swift with no dependencies. It handles text and
   binary detection, image and PDF format sniffing, hex formatting and
-  parsing, and markdown block parsing.
+  parsing, markdown block parsing, and finding the tokens for syntax
+  highlighting (`Syntax/`).
 
 Neither product imports SwiftUI or contains any user-facing text.
 
@@ -151,7 +156,8 @@ Neither product imports SwiftUI or contains any user-facing text.
 ```
 gitmon.xcodeproj/                 Project; the app target uses a synchronized folder (see Pitfalls)
 gitmon/                           The app (SwiftUI, MVVM)
-├── App/                          Entry point, composition root, router, version, brand texts
+├── PrivacyInfo.xcprivacy         Privacy manifest for Apple
+├── App/                          Entry point, composition root, router, theme, version, brand texts
 ├── Models/                       RepositoryConfiguration (Codable, no secrets)
 ├── Services/                     Persistence, Keychain, workspace on disk, file access
 ├── Features/<Feature>/           One folder per screen or flow: views + view model
@@ -161,16 +167,25 @@ gitmon/                           The app (SwiftUI, MVVM)
 │   ├── Repository/               RepositorySession, overview, file tree, commit sheet
 │   ├── FileViewer/               Text, hex, markdown, image and PDF viewers
 │   ├── FileEditor/               Text and hex editor
-│   ├── Log/                      History and commit details
-│   └── Settings/                 Language, about (version, developer, third party licenses)
+│   ├── Branches/                 List, switch and create branches
+│   ├── Log/                      History, branch diagram and commit details
+│   └── Settings/                 Language, theme, about (version, developer, third party licenses)
 ├── Localization/                 LocalizationManager, L10n, formatting, Localizable.xcstrings
-├── Shared/                       ErrorPresentation, LargeTextView, PreviewSupport (preview engine and sample data)
+├── Shared/                       ErrorPresentation, LargeTextView, SyntaxHighlighting, PreviewSupport (preview engine and sample data)
 ├── Resources/Licenses/           License texts of the third party libraries (bundled)
 └── Assets.xcassets
+gitmonTests/                      Tests of the app's services and view models
 Packages/gitmonKit/               Local Swift package (GitKit, ContentKit + tests)
-Scripts/build-libgit2.sh          Builds Clibgit2.xcframework
-Assets/                           Artwork and App Store material (not in git): gitmon.svg (master), gitmon.png (1024×1024)
+Scripts/build-libgit2.sh          Builds Clibgit2.xcframework (functions in Scripts/lib/)
+docs/screenshots/                 English App Store screenshots, one folder per device
+docs/promo/                       Promotional artwork for the App Store
+APP_STORE.md                      Everything to fill in in App Store Connect
+Assets/                           Artwork and App Store material: gitmon.svg (master), gitmon.png (1024×1024)
+remove-from-publicgit.sh          Removes what does not belong in the public repository
 ```
+
+The public repository does not have the App Store material and the script;
+see [Publishing the source](#16-publishing-the-source).
 
 The app icon and the logo on the welcome screen come from `Assets/`. When
 the artwork changes, copy `gitmon.svg` to
@@ -233,6 +248,14 @@ The code has three layers. Dependencies only point downward:
 3. `RootView` shows `OnboardingView` while the store is empty, otherwise
    `RepositoryListView`. Because the store is observable, saving the first
    repository switches the screen automatically.
+4. When the list cannot be read (damaged, or the device is still locked),
+   `RepositoryStore.loadError` is set and `RootView` shows
+   `StoreUnavailableView`. The store then refuses to save, because that
+   would overwrite the unread list. `load()` tries again, also when the app
+   becomes active. `startOver()` renames the file and starts empty.
+5. `secureEmbeddedPasswords()` moves passwords in remote URLs, as v1.0
+   stored them, to the Keychain and removes them from `repositories.json`
+   and from the `.git/config` and reflogs of the clone.
 
 ### 6.2 Navigation
 
@@ -264,13 +287,19 @@ The code has three layers. Dependencies only point downward:
    upserts the configuration. Secrets that do not apply to the chosen
    method are removed. If the host changed, the trusted SSH host key is
    reset.
+5. A password in the URL moves to the password field while typing, so it
+   ends up in the Keychain. A password together with `http://` is refused.
+   The user in an SSH URL fills the username field and locks it.
+6. When the URL of an existing repository changed, `updateClone(of:)` also
+   sets it as `origin` of the clone, which is what pull and push use.
 
 ### 6.4 Open a repository and refresh
 
 1. `RepositoryView` shows the clone prompt when there is no `.git`,
    otherwise `FileBrowserList` with a `RepositoryHeaderView`.
-2. `.task { await session.refresh() }` reloads the configuration from the
-   store, checks the working copy, and then runs
+2. `session.configuration` always reads from the store, so an edit in the
+   list applies to an open screen right away. `.task { await session.refresh() }`
+   checks the working copy, and then runs
    `engine.repositoryInfo` and `engine.status` **in parallel**
    (`async let`).
 3. `statuses` is a `[path: GitFileStatus]` dictionary. The file tree
@@ -328,6 +357,23 @@ try await perform {                         // hop to the serial queue
 the push-update callback become `.pushRejected`. After the first
 successful push, the upstream is set.
 
+**Fetch** (`GIT_FETCH_PRUNE`) only updates `refs/remotes/origin/*`. Branches
+that were deleted on the server disappear from the list; local branches
+never do.
+
+**Switching branches** (`LibGit2Engine+Branches.swift`) uses a *safe*
+checkout and then moves HEAD, so uncommitted changes move along. When a
+change would be overwritten, nothing happens and `.localChangesWouldBeOverwritten`
+is thrown. libgit2 does not notice a staged change of which the file was
+changed back, so `refuseOverwritingStagedChanges` checks that. During a merge,
+switching and creating are refused, as in git. A branch that only exists on
+the server gets a local branch with it as upstream.
+
+**Branch diagram**: `CommitGraph` (GitKit) puts the commits of
+`log(scope: .allBranches)` in lanes, one row per commit. It is fed page by
+page by `LogModel`. `CommitGraphView` draws one row; the list rows have no
+space between them, so the lines connect.
+
 **Forced clone** clones into `<uuid>.reclone` next to the working copy.
 The old copy is replaced only after the clone has succeeded.
 
@@ -349,12 +395,20 @@ The old copy is replaced only after the clone has succeeded.
   fingerprint it sees in a `HostKeyRecorder`. The first key for a host is
   accepted. After the operation, `storeFirstSeenHostKey()` saves it in the
   configuration. A different key later is rejected with
-  `.hostKeyRejected`. The alert then offers `resetTrustedHostKey()`.
+  `.hostKeyRejected`. The alert then offers `trustHostKey(_:)`, which
+  trusts exactly the key that was shown.
   If the configuration cannot be saved, that error is shown, unless the
   operation itself already failed.
 
+- **Where credentials may go**: `RemoteCallbackContext.refusal(toSendCredentialsTo:)`
+  only allows the configured server (same host and port), over an encrypted
+  connection. After a redirect elsewhere the operation fails with
+  `.redirectedToOtherServer`, over `http://` with `.insecureConnection`.
+
 In GitKit, `RemoteCallbackContext.acquireCredential` answers libgit2's
-credential requests. It gives the username first when SSH asks for it, and
+credential requests. Over SSH a user in the URL wins over the configured
+username (`signInUser`), because libgit2 refuses any other. It gives the
+username first when SSH asks for it, and
 gives up after **one** rejected attempt (`.authenticationFailed`), because
 libgit2 would otherwise ask forever. A Swift error raised in a callback is
 stored in `context.failure` and takes precedence over libgit2's generic
@@ -369,7 +423,14 @@ error.
    `.binary` (NUL byte in the first 8000 bytes, like git).
 3. Markdown and media get a Raw/Preview toggle. The last choice is
    remembered with `@AppStorage`.
-4. `FileEditorView` edits text or hex in `LargeTextView` (a `UITextView`
+4. When syntax highlighting is on (`SyntaxHighlighting.defaultsKey`, off by
+   default), `updateHighlights` colors the text after it is shown.
+   `SyntaxLanguage` recognizes the language by file name or `#!` line.
+   `SyntaxHighlighter` finds the tokens off the main thread, and
+   `LargeTextView` only sets text colors, so the scroll position stays.
+   The scanner is a lexer that reads the text once and never goes back:
+   keep it that way, or a damaged file makes it very slow.
+5. `FileEditorView` edits text or hex in `LargeTextView` (a `UITextView`
    wrapper; see Pitfalls). Saving writes atomically and calls
    `session.fileWasModified()`, which increments `contentVersion` and
    refreshes the status. The file then shows **U** everywhere.
@@ -412,7 +473,12 @@ never touched.
 | Repository configurations | `Application Support/gitmon/repositories.json` | Pretty-printed JSON, ISO 8601 dates, written atomically with `.completeFileProtection`. **No secrets.** |
 | Passwords, private keys, passphrases | Keychain, generic password items | Service = bundle id, account = `<uuid>.<kind>`, `WhenUnlockedThisDeviceOnly` (no iCloud sync) |
 | Working copies | `Application Support/gitmon/WorkingCopies/<uuid>/` | Named by id, so renaming a repository never moves files |
-| UI preferences | `UserDefaults` | `selectedLanguage`, `markdownPrefersPreview` and `mediaPrefersPreview` (kept by `FileViewerModel`), and per repository `repositoryInfoExpanded.<uuid>` (removed when the repository is deleted) |
+| UI preferences | `UserDefaults` | `selectedLanguage`, `selectedTheme`, `syntaxHighlighting`, `markdownPrefersPreview` and `mediaPrefersPreview` (kept by `FileViewerModel`), and per repository `repositoryInfoExpanded.<uuid>` (removed when the repository is deleted) |
+
+**Privacy manifest:** `PrivacyInfo.xcprivacy` declares the "required reason"
+APIs of the app and its static libraries: `UserDefaults`, file timestamps
+(`stat`) and system boot time (`mach_absolute_time`). Update it when a
+change or a library upgrade adds another such API.
 
 **Backward compatibility:** `RepositoryConfiguration` has a hand-written
 `init(from:)` that uses `decodeIfPresent` with defaults for every field
@@ -495,6 +561,13 @@ code:
 - **Doc comments (`///`) on every type and on every non-obvious member.**
   Explain intent and edge cases, and refer to symbols with
   ``` ``Symbol`` ```. Comments explain *why*, not *what*.
+- **At most 200 lines per code file**, including comments and tests. Split
+  along responsibilities: a view, model or type gets its own file, and a
+  large class is divided into extensions named `Type+Topic.swift`
+  (`RepositorySession+Operations.swift`, `LibGit2Engine+Syncing.swift`).
+  Swift's `private` does not reach across files, so members that such an
+  extension needs are internal. State that views may only read stays
+  `private(set)`, and is written in the main file.
 - **`// MARK: - Section`** to structure files: `Fields`, `Derived state`,
   `Loading`, `Git operations`, `Helpers`, `Private`.
 - **Naming:** Swift API Design Guidelines. Use full words (`repository`,
@@ -524,29 +597,69 @@ code:
 
 ## 13. Testing
 
-Tests live in the package and use **Swift Testing** (`@Suite`, `@Test`,
-`#expect`):
+All tests use **Swift Testing** (`@Suite`, `@Test`, `#expect`).
+
+### Package tests
 
 | Suite | What it covers |
 |---|---|
-| `LibGit2EngineTests` | End to end against a **local bare repository** in a temp folder (libgit2 treats it as a remote): clone, status, add, commit, pull (fast-forward, merge, conflicts), push, log, changes. Runs `.serialized`. |
+| `LibGit2EngineTests` | End to end against a **local bare repository** in a temp folder (libgit2 treats it as a remote): clone, status, add, commit, pull (fast-forward, merge, conflicts), push, log, changes, branches. Runs `.serialized`. |
+| `CredentialSafetyTests` | Credentials only go to the configured server and not over `http://`; removing a password from a URL and from a clone. |
+| `SSHAddressTests` | Full and home directory paths, a missing path, which username signs in over SSH, and recognizing a missing repository. |
+| `CommitGraphTests` | The lanes of the branch diagram. |
 | `SupportTests` | `RemoteURL` parsing, `SSHKeyInspector` (formats, encryption, normalization), `NetworkFailure.classify`. |
 | `NetworkTests` | Against github.com: HTTPS clone, SSH host key check and rejection, wrong passphrase, repair of a damaged key, unknown host, untrusted certificate. Off by default; enabled with `TEST_RUNNER_GITKIT_NETWORK_TESTS=1`. |
 | `ContentKitTests` | Classifier, media sniffing, hex formatting/parsing, markdown blocks. |
+| `SyntaxHighlighterTests` | Recognizing languages, the tokens per language, damaged input, and that extreme input stays fast. |
 
 ```sh
 cd Packages/gitmonKit
 xcodebuild test -scheme gitmonKit-Package -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-The app target has no unit tests yet. Keep logic out of views and in
-view models or the package, so it stays testable. The in-memory
-implementations (`InMemoryCredentialStore`,
-`InMemoryRepositoryPersistence`) are ready for app-level tests.
+Code coverage (24 December 2026, including the network tests): GitKit 95%,
+ContentKit 89%. Measure it by adding `-enableCodeCoverage YES
+-resultBundlePath <path>.xcresult` and running
+`xcrun xccov view --report --only-targets <path>.xcresult`.
+
+### App tests
+
+The `gitmonTests` target tests the logic of the app: services and view
+models, not views. The tests run inside the app in the simulator, but
+use services of their own, so they do not touch its repositories.
+
+| Suite | What it covers |
+|---|---|
+| `RepositoryStoreTests` | Saving and reading the list, an unreadable list, lists of older versions. |
+| `RepositoryFormTests` | What the form derives from the URL, validation, importing keys. |
+| `RepositoryFormSavingTests` | Secrets only go to the Keychain, resetting the host key, copies. |
+| `EmbeddedPasswordTests` | Moving passwords that v1.0 left in URLs. |
+| `RepositorySessionTests` | Clone, forced clone, commit, one operation at a time, deleting. |
+| `SSHConnectionTests` | Trusting and refusing host keys, asking for the passphrase. |
+| `BranchTests` | The lists of branches, switching, creating, fetching, and the history of all branches. |
+| `KeychainTests` | The real Keychain, under a service name of its own. |
+| `WorkingCopyFilesTests` | Listing, creating and importing files, unsafe names. |
+| `ScreenModelTests` | View models of the history, file list, viewer and editor. |
+| `SyntaxHighlightingTests` | Turning the colors on and off, readable colors in both themes. |
+| `LocalizationTests` | Both languages have the same texts and placeholders; every git error has a text. |
+
+`TestApp` builds the app's services on top of fakes and a temporary
+folder. `FakeGitEngine` records the git calls and answers with what the
+test prepared (an error, a host key, a pause). `TestKeys` holds throw-away
+SSH keys that give access to nothing.
+
+```sh
+xcodebuild test -scheme gitmon -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+Coverage of the services and view models is mostly above 80%. Views are
+not tested, and neither is saving in the editor: `LargeTextController`
+reads the text from a text view on screen. Keep logic out of views and in
+view models or the package, so it stays testable.
 
 ## 14. Recipes: common changes
 
-### Add a git operation (for example "checkout branch")
+### Add a git operation (for example "delete branch")
 
 1. Add the method to the `GitEngine` protocol with a `///` comment that
    names the git command.
@@ -591,6 +704,25 @@ Add the key with `en` and `nl` values to `Localizable.xcstrings` and use
 `L10n.tr("feature.key")`. Format arguments use `%@` for strings and
 `%ld` for integers.
 
+### Add a language to syntax highlighting
+
+1. Add a case to `SyntaxLanguage`, with its file extensions.
+2. Describe it as `SyntaxRules` in `SyntaxRules+Compiled.swift` or
+   `SyntaxRules+Scripting.swift`, and add it to `SyntaxRules.all`.
+3. Add an example to `SyntaxHighlighterTests` and the name to README.md.
+
+### Add a language of the app
+
+1. Add the translations to `Localizable.xcstrings`. A key without a
+   translation falls back to English.
+2. Add the language code to `localizations` → `supported` in
+   `gitmon.xcodeproj/project.xcproj` (in Xcode: project → Info →
+   Localizations).
+3. Add a case to `AppLanguage` and the code to
+   `LocalizationManager.supportedLanguageCodes`.
+4. Add the name of the language, in that language, to
+   `SettingsView.title(of:)`.
+
 ## 15. Pitfalls
 
 - **Project file format.** `gitmon.xcodeproj/project.xcproj` is Xcode's
@@ -623,8 +755,29 @@ Add the key with `en` and `nl` values to `Localizable.xcstrings` and use
 - **Bundle identifier.** Keychain items and the app container are tied to
   `nl.itmon.gitmon`. Changing it means users lose their stored secrets and
   working copies.
-- **The `origin` remote and the current branch only.** Every network
-  operation hardcodes `origin` and the checked-out branch. Branch
-  switching is not implemented yet.
+- **The `origin` remote only.** Every network operation hardcodes `origin`;
+  pull and push use the checked-out branch.
 - **SSH auth methods.** Keyboard-interactive is not supported. Password
   login over SSH needs the server to allow the `password` method.
+
+## 16. Publishing the source
+
+The development repository also holds App Store material and internal notes.
+`remove-from-publicgit.sh` removes those from a copy that will be made public.
+The lists at the top of the script say what goes (`REMOVE`, `SECRETS`) and what
+always stays (`KEEP`). Update them in the same change that adds a new kind of
+promotional, internal or sensitive file, and run the script without options to
+check the result. That changes nothing.
+
+Never use `--apply` in the development repository, and never push its history
+to a public repository: the removed files are still in it. Publish a copy
+without history instead:
+
+1. Clone the development repository into a new folder and run
+   `./remove-from-publicgit.sh --apply` there.
+2. Build the app and run the tests in that folder (see
+   [Quick start](#1-quick-start)).
+3. Copy the files that `git ls-files` lists into a clone of the public
+   repository, delete the files there that are no longer in the list, and
+   commit. For a new public repository, use `git checkout --orphan public` in
+   the folder of step 1, commit, and push only that branch.

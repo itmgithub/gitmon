@@ -25,8 +25,20 @@ public enum GitError: Error, Sendable, Equatable {
     case invalidPrivateKey(detail: String)
     /// The SSH host key was not accepted by the ``GitHostKeyValidator``.
     case hostKeyRejected(host: String, fingerprint: String)
+    /// A password was not sent, because the connection to `host` is not
+    /// encrypted (`http://`).
+    case insecureConnection(host: String)
+    /// The remote redirected to `host`, another server than the configured
+    /// one. The credentials were not sent there.
+    case redirectedToOtherServer(host: String)
     /// There are no staged changes.
     case nothingToCommit
+    /// Git does not allow this name for a branch.
+    case invalidBranchName(String)
+    /// There already is a branch with this name, here or on the server.
+    case branchExists(String)
+    /// A merge has to be finished (committed) first.
+    case mergeInProgress
     /// The operation needs a branch, but HEAD is detached.
     case detachedHead
     /// The repository has no `origin` remote.
@@ -34,7 +46,8 @@ public enum GitError: Error, Sendable, Equatable {
     /// A merge left conflicts in the given paths. The repository stays in the
     /// merging state until the conflicts are resolved, staged and committed.
     case mergeConflicts(paths: [String])
-    /// Local changes would be overwritten by checking out the pulled changes.
+    /// Local changes would be overwritten by pulled changes or by the files
+    /// of another branch.
     case localChangesWouldBeOverwritten
     /// The remote refused to update a reference (for example non fast-forward).
     case pushRejected(reference: String, reason: String)
@@ -59,6 +72,9 @@ public enum NetworkFailure: Sendable, Equatable {
     case untrustedCertificate
     /// The server answered with an unexpected HTTP status, e.g. 404 or 500.
     case httpStatus(Int)
+    /// The SSH server has no repository at the path in the URL. (Over HTTPS
+    /// this is ``httpStatus(_:)`` with 404.)
+    case repositoryNotFound
     /// Any other transport level failure (SSH handshake, broken connection…).
     case other
 
@@ -78,6 +94,10 @@ public enum NetworkFailure: Sendable, Equatable {
            let status = Int(text[range.upperBound...].prefix(while: \.isNumber)) {
             return .httpStatus(status)
         }
+        // Sent by git itself, and by hosting services such as GitHub.
+        if text.contains("does not appear to be a git repository") || text.contains("repository not found") {
+            return .repositoryNotFound
+        }
         return isTransportError ? .other : nil
     }
 }
@@ -92,7 +112,12 @@ extension GitError: CustomStringConvertible {
         case .unsupportedAuthentication: "Authentication method not supported by the remote"
         case let .invalidPrivateKey(detail): "Private key unreadable or wrong passphrase: \(detail)"
         case let .hostKeyRejected(host, fingerprint): "Host key of \(host) rejected (\(fingerprint))"
+        case let .insecureConnection(host): "Password not sent to \(host): connection is not encrypted"
+        case let .redirectedToOtherServer(host): "Credentials not sent to other server \(host)"
         case .nothingToCommit: "Nothing to commit"
+        case let .invalidBranchName(name): "Invalid branch name \(name)"
+        case let .branchExists(name): "Branch \(name) already exists"
+        case .mergeInProgress: "A merge is in progress"
         case .detachedHead: "HEAD is detached"
         case .noRemote: "No remote named origin"
         case let .mergeConflicts(paths): "Merge conflicts in \(paths.joined(separator: ", "))"

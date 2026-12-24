@@ -10,6 +10,7 @@ import GitKit
 /// author, date and time), remote and synchronisation state.
 struct RepositoryHeaderView: View {
     let session: RepositorySession
+    @Environment(Router.self) private var router
 
     var body: some View {
         if let info = session.info {
@@ -20,7 +21,15 @@ struct RepositoryHeaderView: View {
                         .foregroundStyle(.orange)
                 }
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
-                    row(L10n.tr("header.branch"), value: info.branch ?? L10n.tr("header.detached"), systemImage: "arrow.triangle.branch")
+                    GridRow {
+                        Label(L10n.tr("header.branch"), systemImage: "arrow.triangle.branch")
+                            .foregroundStyle(.secondary)
+                        Button(info.branch ?? L10n.tr("header.detached")) {
+                            router.push(.branches(repositoryID: session.repositoryID))
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityHint(L10n.tr("branches.title"))
+                    }
                     if let commit = info.headCommit {
                         row(L10n.tr("header.commit"), value: commit.shortID, systemImage: "number", monospaced: true)
                         row(L10n.tr("header.message"), value: commit.summary, systemImage: "text.bubble")
@@ -73,6 +82,8 @@ struct RepositoryHeaderView: View {
 }
 
 #Preview {
-    RepositoryHeaderView(session: PreviewData.session())
+    let dependencies = PreviewData.dependencies()
+    RepositoryHeaderView(session: PreviewData.session(in: dependencies))
         .padding()
+        .previewEnvironment(dependencies)
 }

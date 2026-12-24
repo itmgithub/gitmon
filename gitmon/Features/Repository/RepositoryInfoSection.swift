@@ -53,7 +53,9 @@ struct RepositoryInfoSection: View {
 }
 
 #Preview {
+    let dependencies = PreviewData.dependencies()
     List {
-        RepositoryInfoSection(session: PreviewData.session())
+        RepositoryInfoSection(session: PreviewData.session(in: dependencies))
     }
+    .previewEnvironment(dependencies)
 }

@@ -1,8 +1,8 @@
 # Privacy Policy for GITmon
 
-_Last updated: December 5, 2026_
+_Last updated: December 24, 2026_
 
-GITmon ("the App", "we") is an iPhone and iPad app for working with git repositories: cloning, browsing, viewing and editing files, committing, pulling and pushing.
+GITmon ("the App", "we") is an app for iPhone, iPad and Mac (with Apple silicon) for working with git repositories: cloning, browsing, viewing and editing files, committing, pulling and pushing.
 
 **The short version: GITmon does not collect, track or share any of your data. Everything stays on your device or goes directly to the git servers you configure yourself. We don't even have servers.**
 
@@ -16,7 +16,7 @@ GITmon ("the App", "we") is an iPhone and iPad app for working with git reposito
 
 To work with your repositories, the App stores the following information **locally on your device only**:
 
-In the iOS Keychain (accessible only while your device is unlocked, never synced via iCloud Keychain and never restored to another device):
+In the Keychain of your device (accessible only while your device is unlocked, never synced via iCloud Keychain and never restored to another device):
 
 - Your password or access token, if you use one;
 - Your SSH private key, if you use one;
@@ -26,24 +26,24 @@ In the App's own storage on your device:
 
 - Per repository: its name, the remote URL, your username, the commit author name and email address you entered, and the fingerprint of the trusted SSH host key;
 - The local copies (clones) of your repositories, including any changes you make to them;
-- App preferences, such as the selected language and display settings.
+- App preferences, such as the selected language, theme and display settings.
 
-When you delete a repository in the App, its configuration, its Keychain secrets and its local copy are removed. Removing the App from your device deletes the App's storage. Removing the App does not always remove Keychain items right away; deleting a repository in the App before you remove the App removes them for certain.
+When you delete a repository in the App, its configuration, its Keychain secrets and its local copy are removed. Removing the App from an iPhone or iPad deletes the App's storage. On a Mac, removing the App can leave its storage behind. Removing the App does not always remove Keychain items right away; deleting your repositories in the App before you remove the App removes their secrets and local copies for certain.
 
 ### Backups
 
-The App's storage (not the Keychain secrets) is part of the regular backups of your device, as made by iOS through iCloud Backup or to your computer, if you have enabled these. Such backups are managed by you and Apple; we have no access to them.
+The App's storage (not the Keychain secrets) is part of the regular backups of your device, as made through iCloud Backup, to your computer or with Time Machine, if you have enabled these. Such backups are managed by you and Apple; we have no access to them.
 
 ## Network traffic
 
 When you use the App, it connects only to:
 
 - The git servers you have configured, over HTTPS or SSH, to clone, pull and push your repositories. Your credentials are sent only to those servers, to log in. When you push, your commits, including the author name and email address you entered, are sent to that server, as with any git client;
-- Apple's standard iOS services (for example, App Store updates), which are not under our control.
+- Apple's standard system services (for example, App Store updates), which are not under our control.
 
 We have no ability to view, intercept or store this traffic. What the git server you connect to does with your data is governed by the privacy policy of that server's provider (for example GitHub, GitLab, or your own organisation).
 
-The About section in Settings contains links to the websites of the libraries the App uses and to our email address. These are only opened in Safari or your mail app when you tap them.
+The About section in Settings contains links to the websites of the libraries the App uses and to our email address. These are only opened in your browser or mail app when you tap them.
 
 ## Crash reports
 

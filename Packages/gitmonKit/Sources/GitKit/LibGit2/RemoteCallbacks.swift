@@ -17,6 +17,9 @@ import Clibgit2
 final class RemoteCallbackContext: @unchecked Sendable {
     let options: GitRemoteOptions
 
+    /// The configured URL of the remote. Credentials only go to this server.
+    let remoteURL: String
+
     /// Number of times real credentials (not just a username) were handed
     /// out. libgit2 asks again when the server rejects them; we give up after
     /// the first rejection to avoid an endless loop.
@@ -29,8 +32,11 @@ final class RemoteCallbackContext: @unchecked Sendable {
     /// References the remote refused to update during a push.
     var rejectedReferences: [(reference: String, reason: String)] = []
 
-    init(options: GitRemoteOptions) {
+    /// - Throws: when ``checkEmbeddedPassword(in:)`` refuses the URL.
+    init(options: GitRemoteOptions, remoteURL: String) throws(GitError) {
+        try Self.checkEmbeddedPassword(in: remoteURL)
         self.options = options
+        self.remoteURL = remoteURL
     }
 
     /// Wires the libgit2 remote callbacks to this context.
@@ -55,10 +61,16 @@ final class RemoteCallbackContext: @unchecked Sendable {
 
     fileprivate func acquireCredential(
         _ out: UnsafeMutablePointer<UnsafeMutablePointer<git_credential>?>,
+        url: String,
         usernameFromURL: String?,
         allowedTypes: UInt32
     ) -> Int32 {
         func allows(_ type: git_credential_t) -> Bool { allowedTypes & type.rawValue != 0 }
+
+        if let refusal = refusal(toSendCredentialsTo: url) {
+            failure = refusal
+            return GIT_EUSER.rawValue
+        }
 
         switch options.credentials {
         case .none:
@@ -66,7 +78,7 @@ final class RemoteCallbackContext: @unchecked Sendable {
             return GIT_EUSER.rawValue
 
         case let .userPassword(username, password):
-            let user = username.isEmpty ? (usernameFromURL ?? "") : username
+            let user = signInUser(configured: username, fromURL: usernameFromURL) ?? ""
             if allows(GIT_CREDENTIAL_USERNAME) && !allows(GIT_CREDENTIAL_USERPASS_PLAINTEXT) {
                 return git_credential_username_new(out, user)
             }
@@ -78,7 +90,7 @@ final class RemoteCallbackContext: @unchecked Sendable {
             return git_credential_userpass_plaintext_new(out, user, password)
 
         case let .sshKey(username, privateKey, publicKey, passphrase):
-            let user = username.isEmpty ? (usernameFromURL ?? "git") : username
+            let user = signInUser(configured: username, fromURL: usernameFromURL) ?? "git"
             // SSH first asks for the user name when the URL does not contain one.
             if allows(GIT_CREDENTIAL_USERNAME) && !allows(GIT_CREDENTIAL_SSH_KEY) {
                 return git_credential_username_new(out, user)
@@ -157,10 +169,11 @@ private func context(_ payload: UnsafeMutableRawPointer?) -> RemoteCallbackConte
     payload.map { Unmanaged<RemoteCallbackContext>.fromOpaque($0).takeUnretainedValue() }
 }
 
-private let remoteCredentialsCallback: git_credential_acquire_cb = { out, _, usernameFromURL, allowedTypes, payload in
+private let remoteCredentialsCallback: git_credential_acquire_cb = { out, url, usernameFromURL, allowedTypes, payload in
     guard let out, let context = context(payload) else { return GIT_EUSER.rawValue }
     return context.acquireCredential(
         out,
+        url: url.map { String(cString: $0) } ?? "",
         usernameFromURL: usernameFromURL.map { String(cString: $0) },
         allowedTypes: allowedTypes
     )

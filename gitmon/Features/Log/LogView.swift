@@ -6,7 +6,9 @@
 import SwiftUI
 import GitKit
 
-/// The commit history of the current branch (`git log`), newest first.
+/// The commit history of the current branch (`git log`) or of all branches,
+/// newest first. All branches come with a diagram that shows how they split
+/// and merge.
 ///
 /// Commits are loaded in pages while scrolling, so long histories open fast.
 struct LogView: View {
@@ -21,11 +23,17 @@ struct LogView: View {
 
     var body: some View {
         List {
+            Picker(L10n.tr("log.scope"), selection: $model.scope) {
+                Text(L10n.tr("log.scope.current")).tag(GitLogScope.currentBranch)
+                Text(L10n.tr("log.scope.all")).tag(GitLogScope.allBranches)
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
             ForEach(model.commits) { commit in
-                NavigationLink(value: Route.commit(repositoryID: session.repositoryID, commit: commit)) {
-                    CommitRow(commit: commit, isHead: commit.id == session.info?.headCommit?.id)
-                }
-                .onAppear { Task { await model.loadMore(after: commit) } }
+                row(for: commit)
+                    .onAppear { Task { await model.loadMore(after: commit) } }
             }
             if model.isLoading {
                 ProgressView().frame(maxWidth: .infinity)
@@ -57,48 +65,39 @@ struct LogView: View {
                 .keyboardShortcut("r")
             }
         }
-        // Reload when HEAD moves (commit, pull) while this screen exists.
-        .task(id: session.info?.headCommit?.id) { await model.reload() }
-    }
-}
-
-/// One commit in the history list.
-private struct CommitRow: View {
-    let commit: GitCommitInfo
-    let isHead: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if commit.isMerge {
-                    Image(systemName: "arrow.triangle.merge")
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel(L10n.tr("log.merge"))
-                }
-                Text(commit.summary)
-                    .font(.callout)
-                    .lineLimit(2)
-            }
-            HStack(spacing: 8) {
-                Text(commit.shortID)
-                    .monospaced()
-                    .foregroundStyle(.tint)
-                if isHead {
-                    Text(verbatim: "HEAD")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(.tint.opacity(0.15), in: Capsule())
-                }
-                Text(commit.authorName)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Text(commit.date.localized(date: .abbreviated, time: .shortened))
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+        // Reload when a branch moves (commit, pull) while this screen exists.
+        .task(id: LoadKey(scope: model.scope, head: session.info?.headCommit?.id, branches: session.branches)) {
+            await model.reload()
         }
-        .padding(.vertical, 2)
+    }
+
+    private struct LoadKey: Equatable {
+        let scope: GitLogScope
+        let head: String?
+        let branches: [GitBranch]
+    }
+
+    private func row(for commit: GitCommitInfo) -> some View {
+        let showsGraph = model.scope == .allBranches
+        return NavigationLink(value: Route.commit(repositoryID: session.repositoryID, commit: commit)) {
+            CommitRow(
+                commit: commit, isHead: commit.id == session.info?.headCommit?.id,
+                branches: showsGraph ? session.branches.filter { $0.commit.id == commit.id } : [],
+                isCompact: showsGraph
+            )
+            .padding(.leading, showsGraph ? CommitGraphView.width(lanes: model.graphWidth) + 8 : 0)
+            .padding(.vertical, showsGraph ? 8 : 0)
+            .frame(maxHeight: .infinity)
+            .overlay(alignment: .leading) {
+                if showsGraph, let graphRow = model.graphRows[commit.id] {
+                    CommitGraphView(row: graphRow)
+                        .frame(width: CommitGraphView.width(lanes: model.graphWidth))
+                }
+            }
+        }
+        // No space between the rows, so the lines of the diagram connect.
+        .listRowInsets(showsGraph ? EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 16) : nil)
+        .listRowSeparator(showsGraph ? .hidden : .automatic)
     }
 }
 

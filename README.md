@@ -6,7 +6,7 @@ An app for iPhone (iOS 18+, iPhone 15 and newer), iPad and Mac with Apple
 silicon for working with git repositories on the go: clone, browse, view and
 edit files, add, commit, pull and push.
 
-Version **v1.1**. Settings → About shows the exact version you have.
+Version **v1.2**. Settings → About shows the exact version you have.
 
 ## Features
 
@@ -14,6 +14,14 @@ Version **v1.1**. Settings → About shows the exact version you have.
 
 - Repositories over **HTTPS** (anonymous, or username + password/token) and
   **SSH** (username + password, or private key with an optional passphrase).
+- An SSH address can be written in full or shorter:
+  - `ssh://git@git.example.com/home/git/base/repo.git`: the path starts at
+    the root of the server.
+  - `git@git.example.com:base/repo.git` or
+    `ssh://git@git.example.com/~/base/repo.git`: the path starts in the home
+    directory of the user, here `git`.
+
+  The username in an SSH address is used to sign in.
 - Import a private key from the Files app or paste it. OpenSSH and PEM keys
   work, including RSA, ECDSA and Ed25519. Keys damaged by copy & paste
   (extra spaces, Windows line endings, everything on one line) are repaired
@@ -28,6 +36,9 @@ Version **v1.1**. Settings → About shows the exact version you have.
 - The first time GITmon connects to an SSH server, it remembers the server's
   key. If that key changes later, the connection is refused, and you can
   choose to trust the new key.
+- A password or token is only sent over an encrypted connection, and only to
+  the server you configured. `http://` works for repositories without sign-in.
+- A password in the URL (`https://user:token@…`) is moved to the Keychain.
 
 ### Files
 
@@ -38,6 +49,12 @@ Version **v1.1**. Settings → About shows the exact version you have.
   JPEG, GIF, HEIC, WebP, BMP, TIFF, ICO) and PDF have a **Raw / Preview**
   switch. Images can be zoomed and animated GIFs play. The last choice is
   remembered.
+- **Syntax highlighting** shows source code in color. It is off by default;
+  turn it on in Settings. It works for Swift, C, C++, Objective-C, C#, Java,
+  Kotlin, Dart, Go, Rust, JavaScript, TypeScript, Python, Ruby, PHP, shell
+  scripts, SQL, HTML, XML, CSS, JSON, YAML, TOML, INI, Dockerfiles and
+  makefiles, up to a million characters per file. The editor and the Markdown
+  views do not use it.
 - Long-press a file to edit it as **text** or as **hex**, or to stage it.
   The **+** button creates a file or folder, or imports files from the Files
   app.
@@ -50,20 +67,25 @@ Version **v1.1**. Settings → About shows the exact version you have.
 - Clone, stage (one file or everything), commit, pull and push. A pull
   fast-forwards or merges; conflicts stay in the files until you resolve and
   commit them.
-- **History** of the current branch, with the full message, author, date and
-  changed files of each commit.
+- **Branches**: tap the branch name (or use the ⋯ menu) to see the branches on
+  your device and on the server, switch to another one or create a new one.
+  Changes you have not committed move along. GITmon refuses to switch when
+  that would overwrite one of them.
+- **History** of the current branch or of all branches, with the full message,
+  author, date and changed files of each commit. For all branches, a diagram
+  shows where they split and merge.
 - **Force clone** (⋯ menu of a repository) replaces your local copy with a
   fresh copy of the remote. GITmon first shows what you will lose (local
-  changes and commits that were not pushed). If the connection fails, your
-  files stay as they were.
+  changes and commits that were not pushed, on any branch). If the connection
+  fails, your files stay as they were.
 - Delete a repository by swiping it in the list, or with the button in its
   edit form. This removes it from your device, including its passwords and
   keys. The remote repository is not affected.
 
-### Language
+### Language and theme
 
 English and Dutch. The app follows the language of your device, or you can
-choose one in Settings.
+choose one in Settings. The same goes for the light and dark theme.
 
 ### Mac
 
@@ -90,8 +112,9 @@ like a long press, and there are keyboard shortcuts: ⌘N new repository,
 
 - SSH keyboard-interactive authentication is not supported. Password login
   over SSH requires the server to allow the `password` method.
-- Only the checked-out branch and the `origin` remote are used. Branches are
-  planned.
+- Only the `origin` remote is used. Pull and push work on the checked-out
+  branch. Merging one local branch into another, and renaming or deleting
+  branches, is not possible yet.
 - Videos, audio and SVG have no preview yet.
 
 ## License

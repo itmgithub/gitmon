@@ -14,11 +14,11 @@ import ContentKit
 struct ErrorPresentation {
     let title: String
     let message: String
-    /// The SSH server presented a different host key than the trusted one.
-    let isHostKeyMismatch: Bool
+    /// The key an SSH server presented instead of the trusted one.
+    let rejectedHostKey: RepositoryConfiguration.TrustedHostKey?
 
     init(_ error: Error) {
-        var hostKeyMismatch = false
+        var hostKey: RepositoryConfiguration.TrustedHostKey?
         var title = L10n.tr("error.title")
 
         switch error {
@@ -35,10 +35,21 @@ struct ErrorPresentation {
             case let .invalidPrivateKey(detail):
                 message = L10n.tr("error.invalidPrivateKey") + "\n\n" + L10n.tr("error.details", detail)
             case let .hostKeyRejected(host, fingerprint):
-                hostKeyMismatch = true
+                // Without a fingerprint there is no key to trust.
+                if fingerprint.hasPrefix("SHA256:") { hostKey = .init(host: host, fingerprint: fingerprint) }
                 message = L10n.tr("error.hostKeyRejected", host, fingerprint)
+            case let .insecureConnection(host):
+                message = L10n.tr("error.insecureConnection", host)
+            case let .redirectedToOtherServer(host):
+                message = L10n.tr("error.redirectedToOtherServer", host)
             case .nothingToCommit:
                 message = L10n.tr("error.nothingToCommit")
+            case let .invalidBranchName(name):
+                message = L10n.tr("error.invalidBranchName", name)
+            case let .branchExists(name):
+                message = L10n.tr("error.branchExists", name)
+            case .mergeInProgress:
+                message = L10n.tr("error.mergeInProgress")
             case .detachedHead:
                 message = L10n.tr("error.detachedHead")
             case .noRemote:
@@ -57,6 +68,8 @@ struct ErrorPresentation {
             }
         case RepositoryDeletionError.operationInProgress:
             message = L10n.tr("error.deleteWhileBusy")
+        case RepositoryStoreError.notLoaded:
+            message = L10n.tr("store.unreadable.message")
         case SessionError.missingPrivateKey:
             message = L10n.tr("error.missingPrivateKey")
         case let error as HexFormatter.ParseError:
@@ -84,7 +97,7 @@ struct ErrorPresentation {
         default:
             message = error.localizedDescription
         }
-        isHostKeyMismatch = hostKeyMismatch
+        rejectedHostKey = hostKey
         self.title = title
     }
 
@@ -95,6 +108,7 @@ struct ErrorPresentation {
         case .timedOut: L10n.tr("error.network.timedOut")
         case .offline: L10n.tr("error.network.offline")
         case .untrustedCertificate: L10n.tr("error.network.certificate")
+        case .repositoryNotFound: L10n.tr("error.network.repositoryNotFound")
         case .httpStatus(404): L10n.tr("error.network.notFound")
         case let .httpStatus(status) where status >= 500: L10n.tr("error.network.serverError", status)
         case let .httpStatus(status): L10n.tr("error.network.httpStatus", status)

@@ -36,6 +36,14 @@ OPENSSL_VERSION="3.5.9"
 LIBSSH2_VERSION="1.11.1"
 LIBSSH2_PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/patches/libssh2-${LIBSSH2_VERSION}"
 LIBGIT2_VERSION="1.9.7"
+
+# SHA-256 of the release tarballs. A download that differs is refused, so a
+# changed or tampered archive never ends up in the app. When raising a
+# version, take the checksum from the project (OpenSSL publishes a .sha256
+# next to the tarball) or compare two independent downloads.
+OPENSSL_SHA256="603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+LIBSSH2_SHA256="d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7"
+LIBGIT2_SHA256="1a4fbe7589e814777ae76b64734ad80f4ecad22cd33a22682a2aaea4ae5375e7"
 IOS_MIN_VERSION="18.0"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,6 +51,11 @@ OUTPUT_DIR="${ROOT_DIR}/Packages/gitmonKit/Frameworks"
 XCFRAMEWORK="${OUTPUT_DIR}/Clibgit2.xcframework"
 WORK_DIR="${LIBGIT2_BUILD_DIR:-${ROOT_DIR}/.build-libgit2}"
 JOBS="$(sysctl -n hw.ncpu)"
+
+# shellcheck source=lib/sources.sh
+source "${ROOT_DIR}/Scripts/lib/sources.sh"
+# shellcheck source=lib/builders.sh
+source "${ROOT_DIR}/Scripts/lib/builders.sh"
 
 # Each slice: "<sdk> <arch> <openssl-target>"
 SLICES=(
@@ -69,122 +82,11 @@ mkdir -p "${WORK_DIR}/src" "${OUTPUT_DIR}"
 # ----------------------------------------------------------------------------
 # Download sources
 # ----------------------------------------------------------------------------
-fetch() { # <url> <directory-name>
-  local url="$1" name="$2"
-  # The tarball is named after the URL, which contains the version, so a
-  # version change always downloads the new release.
-  local tarball="${WORK_DIR}/src/${name}-$(basename "${url}")"
-  if [[ ! -d "${WORK_DIR}/src/${name}" ]]; then
-    if [[ ! -f "${tarball}" ]]; then
-      echo "==> Downloading ${name}"
-      curl -fsSL "${url}" -o "${tarball}"
-    fi
-    mkdir -p "${WORK_DIR}/src/${name}"
-    tar -xzf "${tarball}" -C "${WORK_DIR}/src/${name}" --strip-components 1
-  fi
-}
-
-apply_patches() { # <patch-directory> <directory-name>
-  local patches="$1" name="$2" source="${WORK_DIR}/src/$2"
-  [[ -d "${patches}" ]] || return 0
-  [[ -f "${source}/.gitmon-patched" ]] && return 0
-  local patch
-  for patch in "${patches}"/*.patch; do
-    echo "==> Patching ${name}: $(basename "${patch}")"
-    patch -d "${source}" -p1 --forward --quiet < "${patch}" \
-      || { echo "error: ${patch} does not apply to ${name}"; exit 1; }
-  done
-  touch "${source}/.gitmon-patched"
-}
-
-fetch "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz" "openssl"
-fetch "https://github.com/libssh2/libssh2/releases/download/libssh2-${LIBSSH2_VERSION}/libssh2-${LIBSSH2_VERSION}.tar.gz" "libssh2"
-fetch "https://github.com/libgit2/libgit2/archive/refs/tags/v${LIBGIT2_VERSION}.tar.gz" "libgit2"
+fetch "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz" "openssl" "${OPENSSL_SHA256}"
+fetch "https://github.com/libssh2/libssh2/releases/download/libssh2-${LIBSSH2_VERSION}/libssh2-${LIBSSH2_VERSION}.tar.gz" "libssh2" "${LIBSSH2_SHA256}"
+fetch "https://github.com/libgit2/libgit2/archive/refs/tags/v${LIBGIT2_VERSION}.tar.gz" "libgit2" "${LIBGIT2_SHA256}"
 
 apply_patches "${LIBSSH2_PATCH_DIR}" "libssh2"
-
-# ----------------------------------------------------------------------------
-# Build helpers
-# ----------------------------------------------------------------------------
-build_openssl() { # <sdk> <arch> <target> <prefix>
-  local sdk="$1" arch="$2" target="$3" prefix="$4"
-  local build="${WORK_DIR}/build/${sdk}-${arch}/openssl"
-  [[ -f "${prefix}/lib/libcrypto.a" ]] && return
-  echo "==> OpenSSL ${OPENSSL_VERSION} (${sdk}/${arch})"
-  rm -rf "${build}" && mkdir -p "${build}"
-  (
-    cd "${build}"
-    local min_flag="-mios-version-min=${IOS_MIN_VERSION}"
-    [[ "${sdk}" == "iphonesimulator" ]] && min_flag="-mios-simulator-version-min=${IOS_MIN_VERSION}"
-    "${WORK_DIR}/src/openssl/Configure" "${target}" \
-      no-shared no-tests no-apps no-docs no-engine no-async no-dso \
-      --prefix="${prefix}" --libdir=lib "${min_flag}" >/dev/null
-    make -j"${JOBS}" build_libs >/dev/null
-    make install_dev >/dev/null
-  )
-}
-
-cmake_common() { # <sdk> <arch>
-  echo -DCMAKE_SYSTEM_NAME=iOS \
-       -DCMAKE_OSX_SYSROOT="$1" \
-       -DCMAKE_OSX_ARCHITECTURES="$2" \
-       -DCMAKE_OSX_DEPLOYMENT_TARGET="${IOS_MIN_VERSION}" \
-       -DCMAKE_BUILD_TYPE=Release \
-       -DBUILD_SHARED_LIBS=OFF \
-       -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=BOTH \
-       -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH \
-       -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
-       -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
-}
-
-build_libssh2() { # <sdk> <arch> <prefix>
-  local sdk="$1" arch="$2" prefix="$3"
-  local build="${WORK_DIR}/build/${sdk}-${arch}/libssh2"
-  [[ -f "${prefix}/lib/libssh2.a" ]] && return
-  echo "==> libssh2 ${LIBSSH2_VERSION} (${sdk}/${arch})"
-  rm -rf "${build}"
-  # shellcheck disable=SC2046
-  cmake -S "${WORK_DIR}/src/libssh2" -B "${build}" $(cmake_common "${sdk}" "${arch}") \
-    -DCMAKE_INSTALL_PREFIX="${prefix}" \
-    -DCMAKE_PREFIX_PATH="${prefix}" \
-    -DCRYPTO_BACKEND=OpenSSL \
-    -DOPENSSL_ROOT_DIR="${prefix}" \
-    -DOPENSSL_USE_STATIC_LIBS=TRUE \
-    -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF \
-    -DENABLE_ZLIB_COMPRESSION=OFF >/dev/null
-  cmake --build "${build}" --target install -j"${JOBS}" >/dev/null
-}
-
-build_libgit2() { # <sdk> <arch> <prefix>
-  local sdk="$1" arch="$2" prefix="$3"
-  local build="${WORK_DIR}/build/${sdk}-${arch}/libgit2"
-  [[ -f "${prefix}/lib/libgit2.a" ]] && return
-  echo "==> libgit2 ${LIBGIT2_VERSION} (${sdk}/${arch})"
-  rm -rf "${build}"
-  # HAVE_LIBSSH2_MEMORY_CREDENTIALS is pre-seeded because the configure check
-  # cannot link a test executable against the static libssh2 when cross
-  # compiling. libssh2 >= 1.9 with OpenSSL always provides this API, and the
-  # app needs it to authenticate with keys that never touch the file system.
-  # shellcheck disable=SC2046
-  cmake -S "${WORK_DIR}/src/libgit2" -B "${build}" $(cmake_common "${sdk}" "${arch}") \
-    -DCMAKE_INSTALL_PREFIX="${prefix}" \
-    -DCMAKE_PREFIX_PATH="${prefix}" \
-    -DLIBSSH2_INCLUDE_DIR="${prefix}/include" \
-    -DLIBSSH2_LIBRARY="${prefix}/lib/libssh2.a" \
-    -DHAVE_LIBSSH2_MEMORY_CREDENTIALS=1 \
-    -DUSE_SSH=libssh2 \
-    -DUSE_HTTPS=SecureTransport \
-    -DUSE_SHA1=CollisionDetection \
-    -DUSE_BUNDLED_ZLIB=ON \
-    -DREGEX_BACKEND=builtin \
-    -DUSE_HTTP_PARSER=builtin \
-    -DUSE_NTLMCLIENT=OFF \
-    -DUSE_GSSAPI=OFF \
-    -DBUILD_TESTS=OFF -DBUILD_CLI=OFF -DBUILD_EXAMPLES=OFF -DBUILD_FUZZERS=OFF >/dev/null
-  grep -q "GIT_SSH_LIBSSH2_MEMORY_CREDENTIALS 1" "${build}/gen_headers/git2_features.h" \
-    || { echo "error: libgit2 was configured without libssh2 memory credentials"; exit 1; }
-  cmake --build "${build}" --target install -j"${JOBS}" >/dev/null
-}
 
 # ----------------------------------------------------------------------------
 # Build all slices

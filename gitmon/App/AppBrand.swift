@@ -16,6 +16,9 @@ enum AppBrand {
     /// Developer shown on the About section of the settings.
     static let developerName = "Mark Feenstra"
 
+    /// Copyright line shown on the About section of the settings.
+    static let copyright = "(C)2026 (Nobody Owns The Mess Intentionally)"
+
     /// Contact address shown on the About section of the settings.
     static let developerEmail = "gitmon@notmi.nl"
 

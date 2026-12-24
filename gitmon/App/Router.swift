@@ -23,6 +23,7 @@ enum Route: Hashable {
     case directory(repositoryID: UUID, path: String)
     case file(repositoryID: UUID, path: String, mode: FileViewMode)
     case log(repositoryID: UUID)
+    case branches(repositoryID: UUID)
     case commit(repositoryID: UUID, commit: GitCommitInfo)
 }
 
@@ -31,7 +32,7 @@ extension Route {
     var repositoryID: UUID {
         switch self {
         case let .repository(id): id
-        case let .directory(id, _), let .file(id, _, _), let .log(id), let .commit(id, _): id
+        case let .directory(id, _), let .file(id, _, _), let .log(id), let .branches(id), let .commit(id, _): id
         }
     }
 }

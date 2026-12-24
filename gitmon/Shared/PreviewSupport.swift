@@ -53,9 +53,27 @@ nonisolated struct PreviewGitEngine: GitEngine {
         )
     }
 
+    func remoteURL(at directory: URL) async throws -> String? { "git@github.com:example/gitmon.git" }
+
+    func setRemoteURL(_ url: String, at directory: URL) async throws {}
+
     func status(at directory: URL) async throws -> [GitFileStatus] { Self.statuses }
 
-    func log(at directory: URL, skip: Int, limit: Int) async throws -> [GitCommitInfo] {
+    func branches(at directory: URL) async throws -> [GitBranch] {
+        [
+            GitBranch(name: "main", isCurrent: true, commit: Self.commits[0], upstream: "origin/main", ahead: 1),
+            GitBranch(name: "main", isRemote: true, commit: Self.commits[1]),
+            GitBranch(name: "hex-editor", isRemote: true, commit: Self.commits[2]),
+        ]
+    }
+
+    func createBranch(named name: String, at directory: URL) async throws {}
+
+    func switchBranch(to name: String, at directory: URL) async throws {}
+
+    func fetch(at directory: URL, options: GitRemoteOptions) async throws {}
+
+    func log(at directory: URL, scope: GitLogScope, skip: Int, limit: Int) async throws -> [GitCommitInfo] {
         Array(Self.commits.dropFirst(skip).prefix(limit))
     }
 

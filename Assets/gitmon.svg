@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B2A4A"/>
+      <stop offset="1" stop-color="#0B1120"/>
+    </linearGradient>
+    <linearGradient id="branch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7DD3FC"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+    <radialGradient id="globeGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Background (iOS applies its own corner mask) -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <!-- Globe: soft glow, circle, meridians -->
+  <circle cx="512" cy="540" r="330" fill="url(#globeGlow)"/>
+  <circle cx="512" cy="540" r="270" fill="none" stroke="#93C5FD" stroke-opacity="0.35" stroke-width="14"/>
+  <ellipse cx="512" cy="540" rx="118" ry="270" fill="none" stroke="#93C5FD" stroke-opacity="0.35" stroke-width="12"/>
+  <line x1="256" y1="430" x2="768" y2="430" stroke="#93C5FD" stroke-opacity="0.3" stroke-width="12"/>
+  <line x1="236" y1="560" x2="788" y2="560" stroke="#93C5FD" stroke-opacity="0.3" stroke-width="12"/>
+  <line x1="280" y1="680" x2="744" y2="680" stroke="#93C5FD" stroke-opacity="0.3" stroke-width="12"/>
+
+  <!-- Git branch -->
+  <g stroke="url(#branch)" stroke-width="58" fill="none" stroke-linecap="round">
+    <path d="M 320 700 V 480 Q 320 380 420 380 H 560 Q 660 380 660 300 V 240"/>
+    <path d="M 320 700 V 480 Q 320 340 460 300 H 660"/>
+  </g>
+
+  <!-- Nodes -->
+  <circle cx="320" cy="716" r="74" fill="url(#branch)"/>
+  <circle cx="320" cy="716" r="74" fill="none" stroke="#0B1120" stroke-width="0"/>
+  <circle cx="660" cy="228" r="66" fill="#F59E0B"/>
+  <circle cx="452" cy="300" r="52" fill="#E2E8F0"/>
+</svg>

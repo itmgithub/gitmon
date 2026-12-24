@@ -11,30 +11,6 @@ import GitKit
 @Observable
 final class RepositoryFormModel {
 
-    /// Problems with a private key the user imports or pastes. Turned into
-    /// text by ``ErrorPresentation``.
-    enum FormError: Error {
-        case unreadableKeyFile
-        case emptyClipboard
-        case invalidPrivateKey
-        /// A public key (`ssh-ed25519 AAAA…`, `.pub` file) instead of the private key.
-        case publicKeyInsteadOfPrivateKey
-        /// A copy that is identical to the repository it was copied from.
-        case unchangedCopy
-    }
-
-    /// What the form does with the configuration it starts from.
-    enum Purpose {
-        /// A new, empty configuration.
-        case add
-        /// Changes an existing configuration.
-        case edit(RepositoryConfiguration)
-        /// A new configuration that starts as a copy of an existing one,
-        /// secrets included, for example for another repository on the same
-        /// server.
-        case copy(of: RepositoryConfiguration)
-    }
-
     // MARK: Fields
 
     var name = "" {
@@ -91,8 +67,11 @@ final class RepositoryFormModel {
         privateKey = (try? credentials.secret(.privateKey, for: configuration.id)) ?? ""
         passphrase = (try? credentials.secret(.passphrase, for: configuration.id)) ?? ""
         savesPassphrase = configuration.savesPassphrase
+        // Only when it could not be moved to the Keychain at startup.
+        if password.isEmpty, let embedded = RemoteURL(configuration.remoteURL)?.password { password = embedded }
         nameWasEdited = true
         usernameWasEdited = true
+        if let user = sshUserInURL { username = user }
 
         if case .copy = purpose {
             // Name and username of a copy follow a changed URL, unless they
@@ -111,6 +90,10 @@ final class RepositoryFormModel {
 
     var transport: RemoteTransport? { parsedURL?.transport }
 
+    /// The user in an SSH URL (`git` in `ssh://git@host/…`). It decides who
+    /// signs in, so the username field shows it and cannot differ from it.
+    var sshUserInURL: String? { transport == .ssh ? parsedURL?.user : nil }
+
     var availableMethods: [RepositoryConfiguration.AuthenticationMethod] {
         transport.map { RepositoryConfiguration.AuthenticationMethod.available(for: $0) } ?? []
     }
@@ -121,67 +104,14 @@ final class RepositoryFormModel {
         copiedValues != nil && copiedValues == values
     }
 
-    /// Information about the entered private key (nil if none or invalid).
-    var keyInfo: SSHKeyInspector.KeyInfo? { SSHKeyInspector.inspect(privateKey) }
-
-    /// The first problem that prevents saving, as localized text.
-    var validationMessage: String? {
-        guard parsedURL != nil else { return L10n.tr("form.validation.url") }
-        if name.trimmingCharacters(in: .whitespaces).isEmpty { return L10n.tr("form.validation.name") }
-        switch authentication {
-        case .none:
-            return nil
-        case .password:
-            if password.isEmpty { return L10n.tr("form.validation.password") }
-            if transport == .https && username.isEmpty { return L10n.tr("form.validation.username") }
-        case .sshKey:
-            guard let keyInfo else { return L10n.tr("form.validation.key") }
-            if keyInfo.isEncrypted && savesPassphrase && passphrase.isEmpty {
-                return L10n.tr("form.validation.passphrase")
-            }
-        }
-        return nil
-    }
-
-    var canSave: Bool { validationMessage == nil }
-
     // MARK: Actions
-
-    /// Reads a private key from a file picked in the document picker.
-    func importPrivateKey(from url: URL) throws {
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
-            throw FormError.unreadableKeyFile
-        }
-        try usePrivateKey(text)
-    }
-
-    /// Accepts a pasted or imported key after validating it.
-    ///
-    /// The key is stored in normalised form: copy & paste from mail, notes or
-    /// web pages often adds trailing spaces, Windows line endings or removes
-    /// the blank line after PEM headers, which OpenSSL would reject.
-    func usePrivateKey(_ text: String?) throws {
-        guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw FormError.emptyClipboard
-        }
-        guard let normalized = SSHKeyInspector.normalize(text) else {
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.hasPrefix("ssh-") || trimmed.hasPrefix("ecdsa-") || trimmed.contains("PUBLIC KEY") {
-                throw FormError.publicKeyInsteadOfPrivateKey
-            }
-            throw FormError.invalidPrivateKey
-        }
-        privateKey = normalized
-    }
 
     /// Validates and stores the configuration and its secrets.
     /// - Throws: ``FormError/unchangedCopy`` for a copy without changes.
     @discardableResult
     func save(to store: RepositoryStore, credentials: CredentialStoring) throws -> RepositoryConfiguration {
         if isUnchangedCopy { throw FormError.unchangedCopy }
-        let url = remoteURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = RemoteURL.removingPassword(from: remoteURL.trimmingCharacters(in: .whitespacesAndNewlines))
         var configuration = original ?? RepositoryConfiguration(name: name, remoteURL: url, authentication: authentication)
         if case let .copy(source) = purpose {
             // Same server, same host key; cleared below when the host differs.
@@ -236,6 +166,15 @@ final class RepositoryFormModel {
 
     private func remoteURLDidChange() {
         guard let parsedURL else { return }
+        if let embedded = parsedURL.password {
+            // The URL is stored as plain text: move the password to its own
+            // field, which ends up in the Keychain.
+            password = embedded
+            authentication = .password
+            if username.isEmpty { username = parsedURL.user ?? "" }
+            remoteURL = RemoteURL.removingPassword(from: remoteURL) // calls this method again
+            return
+        }
         // Suggest a name from the URL until the user typed one.
         suggestedName = parsedURL.repositoryName
         if !nameWasEdited {
@@ -243,7 +182,7 @@ final class RepositoryFormModel {
         }
         // Likewise the user embedded in the URL (`git` in `ssh://git@host/…`).
         suggestedUsername = parsedURL.user ?? ""
-        if !usernameWasEdited {
+        if !usernameWasEdited || sshUserInURL != nil {
             username = suggestedUsername
         }
         if !availableMethods.contains(authentication), let first = availableMethods.first {
