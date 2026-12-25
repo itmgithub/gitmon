@@ -22,7 +22,6 @@ its users, see [README.md](README.md).
 13. [Testing](#13-testing)
 14. [Recipes: common changes](#14-recipes-common-changes)
 15. [Pitfalls](#15-pitfalls)
-16. [Publishing the source](#16-publishing-the-source)
 
 ---
 
@@ -177,15 +176,8 @@ gitmon/                           The app (SwiftUI, MVVM)
 gitmonTests/                      Tests of the app's services and view models
 Packages/gitmonKit/               Local Swift package (GitKit, ContentKit + tests)
 Scripts/build-libgit2.sh          Builds Clibgit2.xcframework (functions in Scripts/lib/)
-docs/screenshots/                 English App Store screenshots, one folder per device
-docs/promo/                       Promotional artwork for the App Store
-APP_STORE.md                      Everything to fill in in App Store Connect
-Assets/                           Artwork and App Store material: gitmon.svg (master), gitmon.png (1024×1024)
-remove-from-publicgit.sh          Removes what does not belong in the public repository
+Assets/                           Artwork: gitmon.svg (master), gitmon.png (1024×1024)
 ```
-
-The public repository does not have the App Store material and the script;
-see [Publishing the source](#16-publishing-the-source).
 
 The app icon and the logo on the welcome screen come from `Assets/`. When
 the artwork changes, copy `gitmon.svg` to
@@ -759,25 +751,3 @@ Add the key with `en` and `nl` values to `Localizable.xcstrings` and use
   pull and push use the checked-out branch.
 - **SSH auth methods.** Keyboard-interactive is not supported. Password
   login over SSH needs the server to allow the `password` method.
-
-## 16. Publishing the source
-
-The development repository also holds App Store material and internal notes.
-`remove-from-publicgit.sh` removes those from a copy that will be made public.
-The lists at the top of the script say what goes (`REMOVE`, `SECRETS`) and what
-always stays (`KEEP`). Update them in the same change that adds a new kind of
-promotional, internal or sensitive file, and run the script without options to
-check the result. That changes nothing.
-
-Never use `--apply` in the development repository, and never push its history
-to a public repository: the removed files are still in it. Publish a copy
-without history instead:
-
-1. Clone the development repository into a new folder and run
-   `./remove-from-publicgit.sh --apply` there.
-2. Build the app and run the tests in that folder (see
-   [Quick start](#1-quick-start)).
-3. Copy the files that `git ls-files` lists into a clone of the public
-   repository, delete the files there that are no longer in the list, and
-   commit. For a new public repository, use `git checkout --orphan public` in
-   the folder of step 1, commit, and push only that branch.

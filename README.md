@@ -90,8 +90,7 @@ choose one in Settings. The same goes for the light and dark theme.
 ### Mac
 
 On a Mac with Apple silicon, GITmon runs as the iPad app. Right-click works
-like a long press, and there are keyboard shortcuts: ⌘N new repository,
-⌘R refresh, ⌘S save, ⌘↩ commit and ⌘, settings.
+like a long press.
 
 ## Getting started
 
